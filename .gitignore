@@ -7,3 +7,4 @@ out/
 src/main/gen/
 .tools/
 .codebuddy/
+.intellijPlatform/
