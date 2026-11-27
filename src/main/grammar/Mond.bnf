@@ -1,13 +1,13 @@
 {
-  parserClass="com.mondlang.rider.parser.MondParser"
+  parserClass="cool.nofish.mondlanguage.parser.MondParser"
   extends="com.intellij.extapi.psi.ASTWrapperPsiElement"
   psiClassPrefix="Mond"
   psiImplClassSuffix="Impl"
-  psiPackage="com.mondlang.rider.psi"
-  psiImplPackage="com.mondlang.rider.psi.impl"
-  elementTypeHolderClass="com.mondlang.rider.psi.MondTypes"
-  elementTypeClass="com.mondlang.rider.psi.MondElementType"
-  tokenTypeClass="com.mondlang.rider.psi.MondTokenType"
+  psiPackage="cool.nofish.mondlanguage.psi"
+  psiImplPackage="cool.nofish.mondlanguage.psi.impl"
+  elementTypeHolderClass="cool.nofish.mondlanguage.psi.MondTypes"
+  elementTypeClass="cool.nofish.mondlanguage.psi.MondElementType"
+  tokenTypeClass="cool.nofish.mondlanguage.psi.MondTokenType"
 }
 
 mondFile ::= (comment_ | statement)*
@@ -40,36 +40,36 @@ statement ::= varDeclaration
 
 varDeclaration ::= VAR varBinding (COMMA varBinding)* SEMICOLON
 varBinding ::= IDENTIFIER (ASSIGN expression)? {
-  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
-  implements="com.mondlang.rider.psi.MondNamedElement"
+  mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
+  implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
 constDeclaration ::= CONST constBinding (COMMA constBinding)* SEMICOLON
 constBinding ::= IDENTIFIER ASSIGN expression {
-  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
-  implements="com.mondlang.rider.psi.MondNamedElement"
+  mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
+  implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
 decorator ::= AT IDENTIFIER (DOT IDENTIFIER)* (LPAREN argumentList? RPAREN)?
 
 udoDeclaration ::= decorator* FUN LPAREN UDO_OP RPAREN parameterList functionBody {
-  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
-  implements="com.mondlang.rider.psi.MondNamedElement"
+  mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
+  implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
 functionDeclaration ::= decorator* FUN IDENTIFIER parameterList functionBody {
-  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
-  implements="com.mondlang.rider.psi.MondNamedElement"
+  mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
+  implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
 seqDeclaration ::= decorator* SEQ IDENTIFIER parameterList block {
-  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
-  implements="com.mondlang.rider.psi.MondNamedElement"
+  mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
+  implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
 parameter ::= ELLIPSIS? IDENTIFIER {
-  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
-  implements="com.mondlang.rider.psi.MondNamedElement"
+  mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
+  implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
 parameterList ::= LPAREN (parameter (COMMA parameter)*)? RPAREN

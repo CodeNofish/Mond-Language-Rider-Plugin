@@ -76,7 +76,7 @@ sourceSets {
 
 intellijPlatform {
     pluginConfiguration {
-        id = "com.mondlang.rider"
+        id = "cool.nofish.mondlanguage"
         name = "Mond Language Support"
         version = project.version.toString()
         description = "Mond language support for Rider: syntax highlighting, parsing, completion, navigation and refactoring."

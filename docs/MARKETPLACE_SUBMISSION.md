@@ -1,6 +1,6 @@
 # JetBrains Marketplace 上架清单（1.0.0 EAP）
 
-插件 ID：`com.mondlang.rider`；名称：`Mond Language Support`；版本：`1.0.0`；渠道：`eap`（小写，必须与网页端渠道名一致）。
+插件 ID：`cool.nofish.mondlanguage`；名称：`Mond Language Support`；版本：`1.0.0`；渠道：`eap`（小写，必须与网页端渠道名一致）。
 
 ## 重要规则
 

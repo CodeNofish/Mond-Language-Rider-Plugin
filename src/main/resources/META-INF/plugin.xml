@@ -1,5 +1,5 @@
 <idea-plugin>
-    <id>com.mondlang.rider</id>
+    <id>cool.nofish.mondlanguage</id>
     <name>Mond Language Support</name>
     <vendor>Mond Language Plugin</vendor>
 
@@ -18,30 +18,30 @@
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Mond file"
-                  implementationClass="com.mondlang.rider.MondFileType"
+                  implementationClass="cool.nofish.mondlanguage.MondFileType"
                   fieldName="INSTANCE"
                   language="Mond"
                   extensions="mnd"/>
 
         <lang.parserDefinition language="Mond"
-                               implementationClass="com.mondlang.rider.MondParserDefinition"/>
+                               implementationClass="cool.nofish.mondlanguage.MondParserDefinition"/>
         <lang.syntaxHighlighterFactory language="Mond"
-                                       implementationClass="com.mondlang.rider.MondSyntaxHighlighterFactory"/>
-        <colorSettings implementation="com.mondlang.rider.MondColorSettingsPage" displayName="Mond"/>
-        <lang.commenter language="Mond" implementationClass="com.mondlang.rider.MondCommenter"/>
+                                       implementationClass="cool.nofish.mondlanguage.MondSyntaxHighlighterFactory"/>
+        <colorSettings implementation="cool.nofish.mondlanguage.MondColorSettingsPage" displayName="Mond"/>
+        <lang.commenter language="Mond" implementationClass="cool.nofish.mondlanguage.MondCommenter"/>
 
-        <annotator language="Mond" implementationClass="com.mondlang.rider.MondAnnotator"/>
+        <annotator language="Mond" implementationClass="cool.nofish.mondlanguage.MondAnnotator"/>
         <completion.contributor language="Mond"
-                                implementationClass="com.mondlang.rider.MondCompletionContributor"/>
-        <psi.referenceContributor language="Mond" implementation="com.mondlang.rider.MondReferenceContributor"/>
+                                implementationClass="cool.nofish.mondlanguage.MondCompletionContributor"/>
+        <psi.referenceContributor language="Mond" implementation="cool.nofish.mondlanguage.MondReferenceContributor"/>
         <lang.findUsagesProvider language="Mond"
-                                 implementationClass="com.mondlang.rider.MondFindUsagesProvider"/>
+                                 implementationClass="cool.nofish.mondlanguage.MondFindUsagesProvider"/>
         <lang.refactoringSupport language="Mond"
-                                 implementationClass="com.mondlang.rider.MondRefactoringSupportProvider"/>
+                                 implementationClass="cool.nofish.mondlanguage.MondRefactoringSupportProvider"/>
 
-        <lang.foldingBuilder language="Mond" implementationClass="com.mondlang.rider.MondFoldingBuilder"/>
+        <lang.foldingBuilder language="Mond" implementationClass="cool.nofish.mondlanguage.MondFoldingBuilder"/>
         <lang.psiStructureViewFactory language="Mond"
-                                      implementationClass="com.mondlang.rider.MondStructureViewFactory"/>
-        <gotoSymbolContributor implementation="com.mondlang.rider.MondChooseByNameContributor"/>
+                                      implementationClass="cool.nofish.mondlanguage.MondStructureViewFactory"/>
+        <gotoSymbolContributor implementation="cool.nofish.mondlanguage.MondChooseByNameContributor"/>
     </extensions>
 </idea-plugin>
