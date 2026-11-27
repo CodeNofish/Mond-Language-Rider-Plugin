@@ -1,0 +1,155 @@
+{
+  parserClass="com.mondlang.rider.parser.MondParser"
+  extends="com.intellij.extapi.psi.ASTWrapperPsiElement"
+  psiClassPrefix="Mond"
+  psiImplClassSuffix="Impl"
+  psiPackage="com.mondlang.rider.psi"
+  psiImplPackage="com.mondlang.rider.psi.impl"
+  elementTypeHolderClass="com.mondlang.rider.psi.MondTypes"
+  elementTypeClass="com.mondlang.rider.psi.MondElementType"
+  tokenTypeClass="com.mondlang.rider.psi.MondTokenType"
+}
+
+mondFile ::= (comment_ | statement)*
+private comment_ ::= LINE_COMMENT | BLOCK_COMMENT
+
+// ---------- Statements ----------
+
+statement ::= varDeclaration
+            | constDeclaration
+            | udoDeclaration
+            | functionDeclaration
+            | seqDeclaration
+            | importStatement
+            | fromImportStatement
+            | exportStatement
+            | ifStatement
+            | switchStatement
+            | whileStatement
+            | doWhileStatement
+            | forStatement
+            | foreachStatement
+            | returnStatement
+            | yieldStatement
+            | breakStatement
+            | continueStatement
+            | debuggerStatement
+            | block
+            | expressionStatement
+            | SEMICOLON
+
+varDeclaration ::= VAR varBinding (COMMA varBinding)* SEMICOLON
+varBinding ::= IDENTIFIER (ASSIGN expression)? {
+  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
+  implements="com.mondlang.rider.psi.MondNamedElement"
+}
+
+constDeclaration ::= CONST constBinding (COMMA constBinding)* SEMICOLON
+constBinding ::= IDENTIFIER ASSIGN expression {
+  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
+  implements="com.mondlang.rider.psi.MondNamedElement"
+}
+
+decorator ::= AT IDENTIFIER (DOT IDENTIFIER)* (LPAREN argumentList? RPAREN)?
+
+udoDeclaration ::= decorator* FUN LPAREN UDO_OP RPAREN parameterList functionBody {
+  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
+  implements="com.mondlang.rider.psi.MondNamedElement"
+}
+
+functionDeclaration ::= decorator* FUN IDENTIFIER parameterList functionBody {
+  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
+  implements="com.mondlang.rider.psi.MondNamedElement"
+}
+
+seqDeclaration ::= decorator* SEQ IDENTIFIER parameterList block {
+  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
+  implements="com.mondlang.rider.psi.MondNamedElement"
+}
+
+parameter ::= ELLIPSIS? IDENTIFIER {
+  mixin="com.mondlang.rider.psi.impl.MondNamedElementImpl"
+  implements="com.mondlang.rider.psi.MondNamedElement"
+}
+
+parameterList ::= LPAREN (parameter (COMMA parameter)*)? RPAREN
+functionBody ::= block | ARROW expression SEMICOLON?
+block ::= LBRACE statement* RBRACE
+
+ifStatement ::= IF LPAREN expression RPAREN statement (ELSE statement)?
+switchStatement ::= SWITCH LPAREN expression RPAREN LBRACE caseClause* RBRACE
+caseClause ::= CASE expression COLON statement* | DEFAULT COLON statement*
+
+whileStatement ::= WHILE LPAREN expression RPAREN statement
+doWhileStatement ::= DO statement WHILE LPAREN expression RPAREN SEMICOLON
+forStatement ::= FOR LPAREN forInit forCondition? SEMICOLON forUpdate? RPAREN statement
+private forInit ::= VAR varBinding (COMMA varBinding)* SEMICOLON | expression? SEMICOLON
+private forCondition ::= expression
+private forUpdate ::= expression (COMMA expression)*
+
+foreachStatement ::= FOREACH LPAREN VAR IDENTIFIER IN expression RPAREN statement
+
+returnStatement ::= RETURN expression? SEMICOLON
+yieldStatement ::= YIELD expression SEMICOLON
+breakStatement ::= BREAK SEMICOLON
+continueStatement ::= CONTINUE SEMICOLON
+debuggerStatement ::= DEBUGGER SEMICOLON
+
+importStatement ::= IMPORT moduleReference SEMICOLON
+fromImportStatement ::= FROM moduleReference IMPORT importBindings SEMICOLON
+moduleReference ::= IDENTIFIER | STRING
+importBindings ::= IDENTIFIER | STAR | LBRACE (IDENTIFIER (COMMA IDENTIFIER)* COMMA?)? RBRACE
+exportStatement ::= EXPORT (udoDeclaration | functionDeclaration | seqDeclaration | varDeclaration | constDeclaration)
+
+expressionStatement ::= expression SEMICOLON
+
+// ---------- Expressions (lowest to highest precedence) ----------
+
+expression ::= assignmentExpression
+
+private assignmentExpression ::= ternaryExpression (assignOperator assignmentExpression | PIPE_GT ternaryExpression)?
+private assignOperator ::= ASSIGN | PLUS_EQ | MINUS_EQ | STAR_EQ | SLASH_EQ | PERCENT_EQ | STARSTAR_EQ
+                         | AMP_EQ | PIPE_EQ | CARET_EQ | SHL_EQ | SHR_EQ
+
+private ternaryExpression ::= orExpression (QUESTION expression COLON expression)?
+private orExpression ::= andExpression (OR andExpression)*
+private andExpression ::= bitOrExpression (AND bitOrExpression)*
+private bitOrExpression ::= bitXorExpression (PIPE bitXorExpression)*
+private bitXorExpression ::= bitAndExpression (CARET bitAndExpression)*
+private bitAndExpression ::= equalityExpression (AMP equalityExpression)*
+private equalityExpression ::= relationalExpression ((EQ | NE) relationalExpression)*
+private relationalExpression ::= shiftExpression ((GT | GE | LT | LE | IN | NOT_IN) shiftExpression)*
+private shiftExpression ::= additiveExpression ((SHL | SHR) additiveExpression)*
+private additiveExpression ::= multiplicativeExpression ((PLUS | MINUS) multiplicativeExpression)*
+private multiplicativeExpression ::= unaryExpression ((STAR | SLASH | PERCENT | STARSTAR) unaryExpression)*
+
+private unaryExpression ::= (PLUS_PLUS | MINUS_MINUS | MINUS | BANG | TILDE | ELLIPSIS) unaryExpression
+                          | postfixExpression
+private postfixExpression ::= primaryExpression postfixSuffix*
+private postfixSuffix ::= DOT IDENTIFIER
+                        | LBRACKET indexOrSlice RBRACKET
+                        | LPAREN argumentList? RPAREN
+                        | PLUS_PLUS
+                        | MINUS_MINUS
+private indexOrSlice ::= slice | expression
+private slice ::= expression? COLON expression? (COLON expression?)?
+
+private primaryExpression ::= literal
+                            | IDENTIFIER
+                            | arrowExpression
+                            | functionExpression
+                            | parenthesizedExpression
+                            | arrayInitializer
+                            | objectInitializer
+
+private literal ::= NUMBER | STRING | TRUE | FALSE | NULL | UNDEFINED | NAN | INFINITY | GLOBAL
+private parenthesizedExpression ::= LPAREN expression RPAREN
+private arrowExpression ::= LPAREN (parameter (COMMA parameter)*)? RPAREN ARROW (block | expression)
+private functionExpression ::= FUN parameterList functionBody
+
+arrayInitializer ::= LBRACKET (argument (COMMA argument)* COMMA?)? RBRACKET
+objectInitializer ::= LBRACE (objectEntry (COMMA objectEntry)* COMMA?)? RBRACE
+private objectEntry ::= IDENTIFIER (COLON expression)?
+
+argument ::= ELLIPSIS? expression
+argumentList ::= argument (COMMA argument)* COMMA?

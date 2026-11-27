@@ -1,0 +1,47 @@
+<idea-plugin>
+    <id>com.mondlang.rider</id>
+    <name>Mond Language Support</name>
+    <vendor>Mond Language Plugin</vendor>
+
+    <description><![CDATA[Mond language support for Rider: syntax highlighting, parsing, completion, navigation and refactoring for .mnd files.
+<h3>Features</h3>
+<ul>
+  <li>Full lexer and parser for Mond scripts, including nested block comments.</li>
+  <li>Syntax highlighting, color settings and comment toggling.</li>
+  <li>Code completion for keywords, constants, built-ins and file symbols.</li>
+  <li>Annotator, reference resolution, find usages, rename, folding, structure view and symbol navigation.</li>
+</ul>
+    ]]></description>
+
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.rider</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <fileType name="Mond file"
+                  implementationClass="com.mondlang.rider.MondFileType"
+                  fieldName="INSTANCE"
+                  language="Mond"
+                  extensions="mnd"/>
+
+        <lang.parserDefinition language="Mond"
+                               implementationClass="com.mondlang.rider.MondParserDefinition"/>
+        <lang.syntaxHighlighterFactory language="Mond"
+                                       implementationClass="com.mondlang.rider.MondSyntaxHighlighterFactory"/>
+        <colorSettings implementation="com.mondlang.rider.MondColorSettingsPage" displayName="Mond"/>
+        <lang.commenter language="Mond" implementationClass="com.mondlang.rider.MondCommenter"/>
+
+        <annotator language="Mond" implementationClass="com.mondlang.rider.MondAnnotator"/>
+        <completion.contributor language="Mond"
+                                implementationClass="com.mondlang.rider.MondCompletionContributor"/>
+        <psi.referenceContributor language="Mond" implementation="com.mondlang.rider.MondReferenceContributor"/>
+        <lang.findUsagesProvider language="Mond"
+                                 implementationClass="com.mondlang.rider.MondFindUsagesProvider"/>
+        <lang.refactoringSupport language="Mond"
+                                 implementationClass="com.mondlang.rider.MondRefactoringSupportProvider"/>
+
+        <lang.foldingBuilder language="Mond" implementationClass="com.mondlang.rider.MondFoldingBuilder"/>
+        <lang.psiStructureViewFactory language="Mond"
+                                      implementationClass="com.mondlang.rider.MondStructureViewFactory"/>
+        <gotoSymbolContributor implementation="com.mondlang.rider.MondChooseByNameContributor"/>
+    </extensions>
+</idea-plugin>
