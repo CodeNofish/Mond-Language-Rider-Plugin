@@ -2,7 +2,7 @@ import Util;
 from Constants import { maxValue, minValue };
 
 @decorate
-@logging(level: 2)
+@logging(2)
 fun add(a, b) -> a + b;
 
 const PI_VALUE = 3.14159;
@@ -29,6 +29,23 @@ fun calculate(x) {
 var callback = (a, b) -> { return a + b; };
 var negated = fun (v) -> !v;
 
+var lookup = {
+    getEnumerator: seq () {
+        foreach (var key in keys) {
+            yield { key, getEnumerator: map[key].getEnumerator }.setPrototypeAndLock(null);
+        }
+    }
+};
+
+var limited = seq (source, count) {
+    if (count <= 0)
+        return;
+
+    foreach (var e in source) {
+        yield e;
+    }
+};
+
 while (count < 3) {
     count++;
     if (count == 2) continue;
@@ -50,3 +67,72 @@ var nested = /* outer /* inner */ still comment */ 1;
 var hex = 0xFF;
 var inf = Infinity;
 var nan = NaN;
+
+var shorthand = 3;
+@marker
+const ExampleType = {
+    "quoted key": 1,
+    "default": 2,
+    shorthand,
+    greet(value) {
+        // comment inside method body
+        return value + shorthand;
+    }
+};
+
+var piped = Seq.range(0, 10)
+    |> Seq.select(x -> x + 1)
+    |> Seq.where(x -> { return x > 2; });
+
+var wrapped = x -> ({ value: x });
+
+var multiline = "
+line one
+line two";
+
+__declare_globals alpha, beta;
+
+var { a, b: localB } = source;
+const [first, ...rest] = values;
+
+foreach (var { x, y } in points) {
+    yield x + y;
+}
+
+fun (<>)(x, y) -> x != y;
+var custom = 1 <> 2;
+var backtick = 1 `equals` 2;
+
+seq countdown(n) -> n;
+var anonymousSeq = seq (n) -> n;
+seq noValue() { yield; }
+
+var switched = value switch {
+    { a, b } when a > 1 -> a,
+    [first, ...rest] -> first,
+    var v when v != null -> v,
+    _ -> undefined
+};
+
+switch (count) {
+    case 0:
+    case 1:
+        printLn("small");
+    default:
+        printLn("other");
+}
+
+var binary = 0b1010_0101;
+var big = 1_000_000;
+
+from "mod" import { original: localName };
+
+@dec
+export const decorated = 1;
+
+var objectMembers = {
+    @dec fun named(x) -> x,
+    @dec seq generated() { yield 1; }
+};
+
+export * from "Seq.Scalar.mnd";

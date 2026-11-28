@@ -22,10 +22,16 @@ import cool.nofish.mondlanguage.psi.MondTypes;
 %xstate BLOCK_COMMENT
 
 WHITE_SPACE      = [\ \t\f\r\n]+
-IDENTIFIER       = [a-zA-Z_$][a-zA-Z0-9_$]*
-NUMBER           = (0[xX][0-9a-fA-F]+|[0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?
-STRING           = \"([^\"\\\r\n]|\\[^\r\n])*\"|'([^'\\\r\n]|\\[^\r\n])*'
-UDO_OP           = "<"[^>\ \t\r\n]*">"
+IDENTIFIER       = [[:letter:]_][[:letter:][:digit:]_]*
+BACKTICK_IDENTIFIER = "`" [[:letter:][:digit:]_]* "`"
+DEC_DIGITS       = [0-9](_?[0-9])*
+HEX_DIGITS       = [0-9a-fA-F](_?[0-9a-fA-F])*
+BIN_DIGITS       = [01](_?[01])*
+NUMBER           = 0[bB]{BIN_DIGITS}|0[xX]{HEX_DIGITS}|{DEC_DIGITS}(\.{DEC_DIGITS})?([eE][+-]?{DEC_DIGITS})?
+STRING           = \"([^\"\\]|\\[\\/'\"bfnrt]|\\u[0-9a-fA-F]{4})*\"|'([^'\\]|\\[\\/'\"bfnrt]|\\u[0-9a-fA-F]{4})*'
+OP_CHAR          = [.+\-*/%&\^~<>=!?@#$~\\] | "|"
+OP_CHAR_NO_AT    = [.+\-*/%&\^~<>=!?#$~\\] | "|"
+UDO_OP           = {OP_CHAR_NO_AT}{OP_CHAR}*
 
 %%
 
@@ -56,6 +62,7 @@ UDO_OP           = "<"[^>\ \t\r\n]*">"
 <YYINITIAL> "case"                   { return MondTypes.CASE; }
 <YYINITIAL> "default"                { return MondTypes.DEFAULT; }
 <YYINITIAL> "debugger"               { return MondTypes.DEBUGGER; }
+<YYINITIAL> "__declare_globals"      { return MondTypes.DECLARE_GLOBALS; }
 <YYINITIAL> "global"                 { return MondTypes.GLOBAL; }
 <YYINITIAL> "undefined"              { return MondTypes.UNDEFINED; }
 <YYINITIAL> "null"                   { return MondTypes.NULL; }
@@ -67,10 +74,10 @@ UDO_OP           = "<"[^>\ \t\r\n]*">"
 <YYINITIAL> "from"                   { return MondTypes.FROM; }
 <YYINITIAL> "export"                 { return MondTypes.EXPORT; }
 
+<YYINITIAL> {BACKTICK_IDENTIFIER}    { return MondTypes.BACKTICK_IDENTIFIER; }
 <YYINITIAL> {IDENTIFIER}             { return MondTypes.IDENTIFIER; }
 <YYINITIAL> {NUMBER}                 { return MondTypes.NUMBER; }
 <YYINITIAL> {STRING}                 { return MondTypes.STRING; }
-<YYINITIAL> {UDO_OP}                 { return MondTypes.UDO_OP; }
 
 <YYINITIAL> "..."                    { return MondTypes.ELLIPSIS; }
 <YYINITIAL> "**="                    { return MondTypes.STARSTAR_EQ; }
@@ -124,5 +131,6 @@ UDO_OP           = "<"[^>\ \t\r\n]*">"
 <YYINITIAL> "["                      { return MondTypes.LBRACKET; }
 <YYINITIAL> "]"                      { return MondTypes.RBRACKET; }
 <YYINITIAL> "@"                      { return MondTypes.AT; }
+<YYINITIAL> {UDO_OP}                 { return MondTypes.UDO_OP; }
 
 <YYINITIAL> [^]                      { return TokenType.BAD_CHARACTER; }

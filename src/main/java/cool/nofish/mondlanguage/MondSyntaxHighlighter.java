@@ -42,7 +42,7 @@ public class MondSyntaxHighlighter extends SyntaxHighlighterBase {
             MondTypes.YIELD, MondTypes.IF, MondTypes.ELSE, MondTypes.FOR, MondTypes.FOREACH,
             MondTypes.IN, MondTypes.WHILE, MondTypes.DO, MondTypes.BREAK, MondTypes.CONTINUE,
             MondTypes.SWITCH, MondTypes.CASE, MondTypes.DEFAULT, MondTypes.DEBUGGER,
-            MondTypes.IMPORT, MondTypes.FROM, MondTypes.EXPORT);
+            MondTypes.IMPORT, MondTypes.FROM, MondTypes.EXPORT, MondTypes.DECLARE_GLOBALS);
 
     private static final TokenSet CONSTANTS = TokenSet.create(
             MondTypes.GLOBAL, MondTypes.UNDEFINED, MondTypes.NULL, MondTypes.TRUE,
@@ -58,7 +58,7 @@ public class MondSyntaxHighlighter extends SyntaxHighlighterBase {
             MondTypes.SLASH_EQ, MondTypes.PERCENT_EQ, MondTypes.STARSTAR_EQ, MondTypes.AMP_EQ,
             MondTypes.PIPE_EQ, MondTypes.CARET_EQ, MondTypes.SHL_EQ, MondTypes.SHR_EQ,
             MondTypes.ARROW, MondTypes.PIPE_GT, MondTypes.QUESTION, MondTypes.COLON,
-            MondTypes.DOT, MondTypes.ELLIPSIS, MondTypes.UDO_OP);
+            MondTypes.DOT, MondTypes.ELLIPSIS, MondTypes.UDO_OP, MondTypes.AT);
 
     @NotNull
     @Override
@@ -80,7 +80,7 @@ public class MondSyntaxHighlighter extends SyntaxHighlighterBase {
         if (MondTypes.COMMA.equals(tokenType)) return pack(COMMA);
         if (MondTypes.SEMICOLON.equals(tokenType)) return pack(SEMICOLON);
         if (OPERATORS.contains(tokenType)) return pack(OPERATOR);
-        if (MondTypes.IDENTIFIER.equals(tokenType)) return pack(IDENTIFIER);
+        if (MondTypes.IDENTIFIER.equals(tokenType) || MondTypes.BACKTICK_IDENTIFIER.equals(tokenType)) return pack(IDENTIFIER);
         return EMPTY;
     }
 }

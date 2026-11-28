@@ -42,7 +42,8 @@ public final class MondUtil {
     private static final Set<String> KEYWORDS = Set.of(
             "var", "const", "fun", "return", "seq", "yield", "if", "else", "for", "foreach", "in",
             "while", "do", "break", "continue", "switch", "case", "default", "debugger", "global",
-            "undefined", "null", "true", "false", "NaN", "Infinity", "import", "from", "export"
+            "undefined", "null", "true", "false", "NaN", "Infinity", "import", "from", "export",
+            "__declare_globals"
     );
 
     private static final Set<String> CONSTANTS = Set.of(

@@ -15,7 +15,8 @@ private comment_ ::= LINE_COMMENT | BLOCK_COMMENT
 
 // ---------- Statements ----------
 
-statement ::= varDeclaration
+statement ::= decoratorStatement
+            | varDeclaration
             | constDeclaration
             | udoDeclaration
             | functionDeclaration
@@ -34,35 +35,43 @@ statement ::= varDeclaration
             | breakStatement
             | continueStatement
             | debuggerStatement
+            | declareGlobalsStatement
             | block
             | expressionStatement
             | SEMICOLON
 
 varDeclaration ::= VAR varBinding (COMMA varBinding)* SEMICOLON
-varBinding ::= IDENTIFIER (ASSIGN expression)? {
+varBinding ::= objectDestructuring ASSIGN expression
+             | arrayDestructuring ASSIGN expression
+             | IDENTIFIER (ASSIGN expression)? {
   mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
   implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
 constDeclaration ::= CONST constBinding (COMMA constBinding)* SEMICOLON
-constBinding ::= IDENTIFIER ASSIGN expression {
+constBinding ::= objectDestructuring ASSIGN expression
+               | arrayDestructuring ASSIGN expression
+               | IDENTIFIER ASSIGN expression {
   mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
   implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
-decorator ::= AT IDENTIFIER (DOT IDENTIFIER)* (LPAREN argumentList? RPAREN)?
+decorator ::= AT expression
+private decoratedDeclaration ::= udoDeclaration | functionDeclaration | seqDeclaration | varDeclaration | constDeclaration
+private decoratedExportDeclaration ::= udoDeclaration | functionDeclaration | seqDeclaration | constDeclaration
+decoratorStatement ::= decorator+ (EXPORT decoratedExportDeclaration | decoratedDeclaration)
 
-udoDeclaration ::= decorator* FUN LPAREN UDO_OP RPAREN parameterList functionBody {
+udoDeclaration ::= FUN LPAREN UDO_OP RPAREN parameterList functionBody {
   mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
   implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
-functionDeclaration ::= decorator* FUN IDENTIFIER parameterList functionBody {
+functionDeclaration ::= FUN IDENTIFIER parameterList functionBody {
   mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
   implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
-seqDeclaration ::= decorator* SEQ IDENTIFIER parameterList block {
+seqDeclaration ::= SEQ IDENTIFIER parameterList functionBody {
   mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
   implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
@@ -73,33 +82,41 @@ parameter ::= ELLIPSIS? IDENTIFIER {
 }
 
 parameterList ::= LPAREN (parameter (COMMA parameter)*)? RPAREN
+private objectDestructuring ::= LBRACE (destructField (COMMA destructField)* COMMA?)? RBRACE
+private arrayDestructuring ::= LBRACKET (destructIndex (COMMA destructIndex)* COMMA?)? RBRACKET
+private destructField ::= IDENTIFIER (COLON IDENTIFIER)?
+private destructIndex ::= ELLIPSIS? IDENTIFIER
 functionBody ::= block | ARROW expression SEMICOLON?
 block ::= LBRACE statement* RBRACE
 
 ifStatement ::= IF LPAREN expression RPAREN statement (ELSE statement)?
 switchStatement ::= SWITCH LPAREN expression RPAREN LBRACE caseClause* RBRACE
-caseClause ::= CASE expression COLON statement* | DEFAULT COLON statement*
+caseClause ::= (CASE expression COLON | DEFAULT COLON)+ statement*
 
 whileStatement ::= WHILE LPAREN expression RPAREN statement
 doWhileStatement ::= DO statement WHILE LPAREN expression RPAREN SEMICOLON
 forStatement ::= FOR LPAREN forInit forCondition? SEMICOLON forUpdate? RPAREN statement
-private forInit ::= VAR varBinding (COMMA varBinding)* SEMICOLON | expression? SEMICOLON
+private forInit ::= VAR varBinding (COMMA varBinding)* SEMICOLON
+                  | CONST constBinding (COMMA constBinding)* SEMICOLON
+                  | expression? SEMICOLON
 private forCondition ::= expression
 private forUpdate ::= expression (COMMA expression)*
 
-foreachStatement ::= FOREACH LPAREN VAR IDENTIFIER IN expression RPAREN statement
+foreachStatement ::= FOREACH LPAREN VAR (IDENTIFIER | objectDestructuring | arrayDestructuring) IN expression RPAREN statement
 
 returnStatement ::= RETURN expression? SEMICOLON
-yieldStatement ::= YIELD expression SEMICOLON
+yieldStatement ::= YIELD expression? SEMICOLON
 breakStatement ::= BREAK SEMICOLON
 continueStatement ::= CONTINUE SEMICOLON
 debuggerStatement ::= DEBUGGER SEMICOLON
+declareGlobalsStatement ::= DECLARE_GLOBALS IDENTIFIER (COMMA IDENTIFIER)* SEMICOLON
 
 importStatement ::= IMPORT moduleReference SEMICOLON
 fromImportStatement ::= FROM moduleReference IMPORT importBindings SEMICOLON
 moduleReference ::= IDENTIFIER | STRING
-importBindings ::= IDENTIFIER | STAR | LBRACE (IDENTIFIER (COMMA IDENTIFIER)* COMMA?)? RBRACE
-exportStatement ::= EXPORT (udoDeclaration | functionDeclaration | seqDeclaration | varDeclaration | constDeclaration)
+importBindings ::= LBRACE (destructField (COMMA destructField)* COMMA?)? RBRACE
+exportStatement ::= EXPORT (udoDeclaration | functionDeclaration | seqDeclaration | constDeclaration
+                           | STAR FROM moduleReference SEMICOLON)
 
 expressionStatement ::= expression SEMICOLON
 
@@ -107,7 +124,8 @@ expressionStatement ::= expression SEMICOLON
 
 expression ::= assignmentExpression
 
-private assignmentExpression ::= ternaryExpression (assignOperator assignmentExpression | PIPE_GT ternaryExpression)?
+private assignmentExpression ::= pipelineExpression (assignOperator assignmentExpression)?
+private pipelineExpression ::= ternaryExpression (PIPE_GT ternaryExpression)*
 private assignOperator ::= ASSIGN | PLUS_EQ | MINUS_EQ | STAR_EQ | SLASH_EQ | PERCENT_EQ | STARSTAR_EQ
                          | AMP_EQ | PIPE_EQ | CARET_EQ | SHL_EQ | SHR_EQ
 
@@ -118,12 +136,14 @@ private bitOrExpression ::= bitXorExpression (PIPE bitXorExpression)*
 private bitXorExpression ::= bitAndExpression (CARET bitAndExpression)*
 private bitAndExpression ::= equalityExpression (AMP equalityExpression)*
 private equalityExpression ::= relationalExpression ((EQ | NE) relationalExpression)*
-private relationalExpression ::= shiftExpression ((GT | GE | LT | LE | IN | NOT_IN) shiftExpression)*
+private relationalExpression ::= shiftExpression ((GT | GE | LT | LE | IN | NOT_IN | udoOperator | BACKTICK_IDENTIFIER) shiftExpression)*
 private shiftExpression ::= additiveExpression ((SHL | SHR) additiveExpression)*
 private additiveExpression ::= multiplicativeExpression ((PLUS | MINUS) multiplicativeExpression)*
 private multiplicativeExpression ::= unaryExpression ((STAR | SLASH | PERCENT | STARSTAR) unaryExpression)*
 
 private unaryExpression ::= (PLUS_PLUS | MINUS_MINUS | MINUS | BANG | TILDE | ELLIPSIS) unaryExpression
+                          | udoOperator unaryExpression
+                          | yieldExpression
                           | postfixExpression
 private postfixExpression ::= primaryExpression postfixSuffix*
 private postfixSuffix ::= DOT IDENTIFIER
@@ -131,25 +151,40 @@ private postfixSuffix ::= DOT IDENTIFIER
                         | LPAREN argumentList? RPAREN
                         | PLUS_PLUS
                         | MINUS_MINUS
+                        | switchExpressionSuffix
+private switchExpressionSuffix ::= SWITCH LBRACE switchArm (COMMA switchArm)* RBRACE
+private switchArm ::= switchPattern (IDENTIFIER expression)? ARROW expression
+private switchPattern ::= VAR IDENTIFIER
+                        | objectDestructuring
+                        | arrayDestructuring
+                        | IDENTIFIER
+                        | expression (COMMA expression)*
 private indexOrSlice ::= slice | expression
-private slice ::= expression? COLON expression? (COLON expression?)?
+private slice ::= expression? COLON expression? (COLON expression)?
 
 private primaryExpression ::= literal
-                            | IDENTIFIER
                             | arrowExpression
+                            | IDENTIFIER
                             | functionExpression
+                            | seqExpression
                             | parenthesizedExpression
                             | arrayInitializer
                             | objectInitializer
 
 private literal ::= NUMBER | STRING | TRUE | FALSE | NULL | UNDEFINED | NAN | INFINITY | GLOBAL
 private parenthesizedExpression ::= LPAREN expression RPAREN
-private arrowExpression ::= LPAREN (parameter (COMMA parameter)*)? RPAREN ARROW (block | expression)
+private arrowExpression ::= (IDENTIFIER | LPAREN (parameter (COMMA parameter)*)? RPAREN) ARROW (block | expression)
 private functionExpression ::= FUN parameterList functionBody
+private seqExpression ::= SEQ parameterList functionBody
+private yieldExpression ::= YIELD expression?
+private udoOperator ::= UDO_OP
 
 arrayInitializer ::= LBRACKET (argument (COMMA argument)* COMMA?)? RBRACKET
 objectInitializer ::= LBRACE (objectEntry (COMMA objectEntry)* COMMA?)? RBRACE
-private objectEntry ::= IDENTIFIER (COLON expression)?
+private objectEntry ::= decorator* (FUN | SEQ) IDENTIFIER parameterList functionBody
+                      | IDENTIFIER parameterList functionBody
+                      | (IDENTIFIER | STRING) COLON expression
+                      | IDENTIFIER
 
-argument ::= ELLIPSIS? expression
+argument ::= expression
 argumentList ::= argument (COMMA argument)* COMMA?
