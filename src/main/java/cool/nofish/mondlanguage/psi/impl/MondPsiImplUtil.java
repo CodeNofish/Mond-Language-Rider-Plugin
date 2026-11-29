@@ -14,6 +14,11 @@ public final class MondPsiImplUtil {
 
     @Nullable
     public static PsiElement findIdentifier(@NotNull PsiElement element) {
+        var elementType = element.getNode().getElementType();
+        if (elementType == MondTypes.UDO_DECLARATION) {
+            ASTNode operator = element.getNode().findChildByType(MondTypes.UDO_OP);
+            return operator == null ? null : operator.getPsi();
+        }
         ASTNode node = element.getNode().findChildByType(MondTypes.IDENTIFIER);
         return node == null ? null : node.getPsi();
     }
@@ -21,6 +26,7 @@ public final class MondPsiImplUtil {
     @NotNull
     public static PsiElement rename(@NotNull PsiNameIdentifierOwner element, @NotNull String newName) {
         PsiElement identifier = element.getNameIdentifier();
+        if (identifier != null && identifier.getNode().getElementType() == MondTypes.UDO_OP) return element;
         PsiElement replacement = MondElementFactory.createIdentifier(element.getProject(), newName);
         if (identifier != null && replacement != null) {
             identifier.replace(replacement);

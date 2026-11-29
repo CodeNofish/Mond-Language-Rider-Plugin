@@ -1,0 +1,1 @@
+export fun clamp(value, min, max) -> value;

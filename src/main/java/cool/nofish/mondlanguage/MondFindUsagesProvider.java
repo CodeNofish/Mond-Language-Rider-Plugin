@@ -34,6 +34,8 @@ public class MondFindUsagesProvider implements FindUsagesProvider {
         if (element.getNode().getElementType() == MondTypes.SEQ_DECLARATION) return "sequence";
         if (element.getNode().getElementType() == MondTypes.CONST_BINDING) return "constant";
         if (element.getNode().getElementType() == MondTypes.PARAMETER) return "parameter";
+        if (element.getNode().getElementType() == MondTypes.NAMED_BINDING) return "variable";
+        if (element.getNode().getElementType() == MondTypes.UDO_DECLARATION) return "operator";
         return "variable";
     }
 

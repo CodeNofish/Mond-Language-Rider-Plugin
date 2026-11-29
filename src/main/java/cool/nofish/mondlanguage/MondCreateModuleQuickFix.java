@@ -13,12 +13,12 @@ import org.jetbrains.annotations.Nullable;
 
 public class MondCreateModuleQuickFix extends BaseIntentionAction {
     private final PsiElement context;
-    private final String moduleName;
+    private final String fileName;
 
     public MondCreateModuleQuickFix(@NotNull PsiElement context, @NotNull String moduleName) {
         this.context = context;
-        this.moduleName = moduleName;
-        setText("Create module '" + moduleName + ".mnd'");
+        this.fileName = MondUtil.moduleFileName(moduleName);
+        setText("Create module '" + fileName + "'");
     }
 
     @NotNull
@@ -38,7 +38,6 @@ public class MondCreateModuleQuickFix extends BaseIntentionAction {
         if (containingFile == null) return;
         PsiDirectory directory = containingFile.getContainingDirectory();
         if (directory == null) return;
-        String fileName = moduleName.endsWith(".mnd") ? moduleName : moduleName + ".mnd";
         WriteAction.run(() -> {
             if (directory.findFile(fileName) == null) {
                 PsiFile created = PsiFileFactory.getInstance(project)

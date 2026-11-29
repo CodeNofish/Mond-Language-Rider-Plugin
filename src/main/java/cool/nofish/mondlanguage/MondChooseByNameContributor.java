@@ -26,8 +26,9 @@ public class MondChooseByNameContributor implements ChooseByNameContributorEx {
         for (var virtualFile : FileTypeIndex.getFiles(MondFileType.INSTANCE, scope)) {
             PsiFile file = PsiManager.getInstance(project).findFile(virtualFile);
             if (file == null) continue;
-            for (String name : MondUtil.allCompletionNames(file)) {
-                if (!processor.process(name)) return;
+            for (PsiElement declaration : MondUtil.declarationsInFile(file)) {
+                String name = MondUtil.nameOf(declaration);
+                if (name != null && !processor.process(name)) return;
             }
         }
     }

@@ -1,0 +1,12 @@
+fun identity(x) -> x;
+
+@identity
+fun add(x, y) -> x + y;
+
+var z = add(1, 2);
+
+fun hello() ->
+    printLn("s");
+
+const value = add(2, 2);
+printLn(value);

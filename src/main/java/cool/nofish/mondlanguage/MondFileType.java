@@ -5,9 +5,12 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import javax.swing.Icon;
+import java.util.List;
 
 public final class MondFileType extends LanguageFileType {
     public static final MondFileType INSTANCE = new MondFileType();
+    public static final String DEFAULT_EXTENSION = "mnd";
+    public static final List<String> EXTENSIONS = List.of(DEFAULT_EXTENSION, "mond");
 
     private MondFileType() {
         super(MondLanguage.INSTANCE);
@@ -28,7 +31,7 @@ public final class MondFileType extends LanguageFileType {
     @NotNull
     @Override
     public String getDefaultExtension() {
-        return "mnd";
+        return DEFAULT_EXTENSION;
     }
 
     @Nullable

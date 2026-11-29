@@ -36,6 +36,20 @@ public class MondSyntaxHighlighter extends SyntaxHighlighterBase {
             "MOND_SEMICOLON", DefaultLanguageHighlighterColors.SEMICOLON);
     public static final TextAttributesKey IDENTIFIER = TextAttributesKey.createTextAttributesKey(
             "MOND_IDENTIFIER", DefaultLanguageHighlighterColors.IDENTIFIER);
+    public static final TextAttributesKey LOCAL_VARIABLE = TextAttributesKey.createTextAttributesKey(
+            "MOND_LOCAL_VARIABLE", DefaultLanguageHighlighterColors.LOCAL_VARIABLE);
+    public static final TextAttributesKey PARAMETER = TextAttributesKey.createTextAttributesKey(
+            "MOND_PARAMETER", DefaultLanguageHighlighterColors.PARAMETER);
+    public static final TextAttributesKey IMPORT_BINDING = TextAttributesKey.createTextAttributesKey(
+            "MOND_IMPORT_BINDING", DefaultLanguageHighlighterColors.STATIC_FIELD);
+    public static final TextAttributesKey CONST_DECLARATION = TextAttributesKey.createTextAttributesKey(
+            "MOND_CONST_DECLARATION", DefaultLanguageHighlighterColors.CONSTANT);
+    public static final TextAttributesKey BUILTIN = TextAttributesKey.createTextAttributesKey(
+            "MOND_BUILTIN", DefaultLanguageHighlighterColors.PREDEFINED_SYMBOL);
+    public static final TextAttributesKey DECORATOR = TextAttributesKey.createTextAttributesKey(
+            "MOND_DECORATOR", DefaultLanguageHighlighterColors.METADATA);
+    public static final TextAttributesKey HOST_GLOBAL = TextAttributesKey.createTextAttributesKey(
+            "MOND_HOST_GLOBAL", DefaultLanguageHighlighterColors.PREDEFINED_SYMBOL);
 
     private static final TokenSet KEYWORDS = TokenSet.create(
             MondTypes.VAR, MondTypes.CONST, MondTypes.FUN, MondTypes.RETURN, MondTypes.SEQ,
@@ -81,6 +95,6 @@ public class MondSyntaxHighlighter extends SyntaxHighlighterBase {
         if (MondTypes.SEMICOLON.equals(tokenType)) return pack(SEMICOLON);
         if (OPERATORS.contains(tokenType)) return pack(OPERATOR);
         if (MondTypes.IDENTIFIER.equals(tokenType) || MondTypes.BACKTICK_IDENTIFIER.equals(tokenType)) return pack(IDENTIFIER);
-        return EMPTY;
+        return TextAttributesKey.EMPTY_ARRAY;
     }
 }

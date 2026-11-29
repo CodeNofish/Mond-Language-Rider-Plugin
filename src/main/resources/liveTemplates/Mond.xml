@@ -1,0 +1,54 @@
+<templateSet group="Mond">
+    <template name="fun" value="fun $NAME$($PARAMS$) {&#10;    $BODY$&#10;}" description="Mond function declaration"
+              toReformat="true" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue="name" alwaysStopAt="true"/>
+        <variable name="PARAMS" expression="" defaultValue="" alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue="" alwaysStopAt="true"/>
+        <context>
+            <option name="MOND" value="true"/>
+        </context>
+    </template>
+    <template name="seq" value="seq $NAME$($PARAMS$) {&#10;    yield $VALUE$;&#10;}" description="Mond sequence declaration"
+              toReformat="true" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue="items" alwaysStopAt="true"/>
+        <variable name="PARAMS" expression="" defaultValue="" alwaysStopAt="true"/>
+        <variable name="VALUE" expression="" defaultValue="null" alwaysStopAt="true"/>
+        <context>
+            <option name="MOND" value="true"/>
+        </context>
+    </template>
+    <template name="udo" value="fun ($OPERATOR$)($PARAMS$) {&#10;    $BODY$&#10;}" description="Mond user defined operator"
+              toReformat="true" toShortenFQNames="false">
+        <variable name="OPERATOR" expression="" defaultValue=".." alwaysStopAt="true"/>
+        <variable name="PARAMS" expression="" defaultValue="self, other" alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue="" alwaysStopAt="true"/>
+        <context>
+            <option name="MOND" value="true"/>
+        </context>
+    </template>
+    <template name="foreach" value="foreach (var $ITEM$ in $SOURCE$) {&#10;    $BODY$&#10;}" description="Mond foreach loop"
+              toReformat="true" toShortenFQNames="false">
+        <variable name="ITEM" expression="" defaultValue="item" alwaysStopAt="true"/>
+        <variable name="SOURCE" expression="" defaultValue="items" alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue="" alwaysStopAt="true"/>
+        <context>
+            <option name="MOND" value="true"/>
+        </context>
+    </template>
+    <template name="export" value="export fun $NAME$($PARAMS$) {&#10;    $BODY$&#10;}" description="Export a Mond function"
+              toReformat="true" toShortenFQNames="false">
+        <variable name="NAME" expression="" defaultValue="name" alwaysStopAt="true"/>
+        <variable name="PARAMS" expression="" defaultValue="" alwaysStopAt="true"/>
+        <variable name="BODY" expression="" defaultValue="" alwaysStopAt="true"/>
+        <context>
+            <option name="MOND" value="true"/>
+        </context>
+    </template>
+    <template name="import" value="import $MODULE$;" description="Import a Mond module"
+              toReformat="true" toShortenFQNames="false">
+        <variable name="MODULE" expression="" defaultValue="Module" alwaysStopAt="true"/>
+        <context>
+            <option name="MOND" value="true"/>
+        </context>
+    </template>
+</templateSet>

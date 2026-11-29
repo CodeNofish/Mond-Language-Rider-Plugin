@@ -6,6 +6,10 @@ plugins {
     id("org.jetbrains.intellij.platform.grammarkit") version "2.20.1"
 }
 
+val useIdeaForTests = providers.gradleProperty("mond.test.idea")
+        .map(String::toBoolean)
+        .getOrElse(false)
+
 group = "com.mondlang"
 version = "1.0.0"
 
@@ -18,8 +22,15 @@ repositories {
 
 dependencies {
     intellijPlatform {
-        rider("2026.3")
+        if (useIdeaForTests) {
+            intellijIdea("2026.3")
+        } else {
+            rider("2026.3") {
+                useInstaller = false
+            }
+        }
         testFramework(TestFrameworkType.Platform)
+        bundledModule("intellij.spellchecker")
         grammarKit("2023.3.4")
         jflex("1.10.17")
     }
@@ -81,14 +92,14 @@ intellijPlatform {
         version = project.version.toString()
         description = "Mond language support for Rider: syntax highlighting, parsing, completion, navigation and refactoring."
         vendor {
-            name = "Mond Language Plugin"
+             name = "Mond Language Plugin"
         }
         ideaVersion {
             sinceBuild = "263"
         }
         changeNotes = """
             <ul>
-              <li>Initial EAP release: Mond syntax parsing and PSI for .mnd files.</li>
+              <li>Initial EAP release: Mond syntax parsing and PSI for .mnd and .mond files.</li>
               <li>Syntax highlighting, color settings, commenting and code completion.</li>
               <li>Annotator, references, find usages, rename, folding, structure view and symbol navigation.</li>
             </ul>

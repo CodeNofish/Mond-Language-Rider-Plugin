@@ -3,7 +3,7 @@
     <name>Mond Language Support</name>
     <vendor>Mond Language Plugin</vendor>
 
-    <description><![CDATA[Mond language support for Rider: syntax highlighting, parsing, completion, navigation and refactoring for .mnd files.
+    <description><![CDATA[Mond language support for Rider: syntax highlighting, parsing, completion, navigation and refactoring for .mnd and .mond files.
 <h3>Features</h3>
 <ul>
   <li>Full lexer and parser for Mond scripts, including nested block comments.</li>
@@ -14,26 +14,69 @@
     ]]></description>
 
     <depends>com.intellij.modules.platform</depends>
-    <depends>com.intellij.modules.rider</depends>
+    <depends>com.intellij.modules.lang</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <fileType name="Mond file"
                   implementationClass="cool.nofish.mondlanguage.MondFileType"
                   fieldName="INSTANCE"
                   language="Mond"
-                  extensions="mnd"/>
+                  extensions="mnd;mond"/>
 
         <lang.parserDefinition language="Mond"
                                implementationClass="cool.nofish.mondlanguage.MondParserDefinition"/>
+        <lang.formatter language="Mond"
+                        implementationClass="cool.nofish.mondlanguage.formatting.MondFormattingModelBuilder"/>
+        <codeStyleSettingsProvider
+                implementation="cool.nofish.mondlanguage.formatting.MondCodeStyleSettingsProvider"/>
+        <langCodeStyleSettingsProvider
+                implementation="cool.nofish.mondlanguage.formatting.MondLanguageCodeStyleSettingsProvider"/>
         <lang.syntaxHighlighterFactory language="Mond"
                                        implementationClass="cool.nofish.mondlanguage.MondSyntaxHighlighterFactory"/>
         <colorSettings implementation="cool.nofish.mondlanguage.MondColorSettingsPage" displayName="Mond"/>
         <lang.commenter language="Mond" implementationClass="cool.nofish.mondlanguage.MondCommenter"/>
 
         <annotator language="Mond" implementationClass="cool.nofish.mondlanguage.MondAnnotator"/>
+        <annotator language="Mond"
+                   implementationClass="cool.nofish.mondlanguage.highlighting.MondSemanticAnnotator"/>
+        <lang.braceMatcher language="Mond"
+                           implementationClass="cool.nofish.mondlanguage.editor.MondBraceMatcher"/>
+        <lang.quoteHandler language="Mond"
+                           implementationClass="cool.nofish.mondlanguage.editor.MondQuoteHandler"/>
+        <typedHandler implementation="cool.nofish.mondlanguage.editor.MondTypedHandler"/>
+        <spellchecker.support language="Mond"
+                              implementationClass="cool.nofish.mondlanguage.spellcheck.MondSpellcheckingStrategy"/>
+        <lang.documentationProvider language="Mond"
+                                    implementationClass="cool.nofish.mondlanguage.MondDocumentationProvider"/>
+        <codeInsight.lineMarkerProvider language="Mond"
+                                        implementationClass="cool.nofish.mondlanguage.MondLineMarkerProvider"/>
+        <codeInsight.inlayProvider language="Mond"
+                                   implementationClass="cool.nofish.mondlanguage.hints.MondInlayHintsProvider"/>
+        <codeInsight.parameterNameHints language="Mond"
+                                        implementationClass="cool.nofish.mondlanguage.hints.MondParameterHintsProvider"/>
+        <codeInsight.template.postfixTemplateProvider language="Mond"
+                                                      implementationClass="cool.nofish.mondlanguage.templates.MondPostfixTemplateProvider"/>
+        <intentionAction>
+            <language>Mond</language>
+            <className>cool.nofish.mondlanguage.intentions.MondExportIntention</className>
+            <category>Mond</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Mond</language>
+            <className>cool.nofish.mondlanguage.intentions.MondExtractFunctionIntention</className>
+            <category>Mond</category>
+        </intentionAction>
+        <intentionAction>
+            <language>Mond</language>
+            <className>cool.nofish.mondlanguage.intentions.MondCreateModuleIntention</className>
+            <category>Mond</category>
+        </intentionAction>
+        <liveTemplateContext contextId="MOND"
+                            implementation="cool.nofish.mondlanguage.templates.MondTemplateContextType"/>
+        <defaultLiveTemplates file="/liveTemplates/Mond.xml"/>
         <completion.contributor language="Mond"
                                 implementationClass="cool.nofish.mondlanguage.MondCompletionContributor"/>
-        <psi.referenceContributor language="Mond" implementation="cool.nofish.mondlanguage.MondReferenceContributor"/>
+        <psi.referenceContributor implementation="cool.nofish.mondlanguage.MondReferenceContributor"/>
         <lang.findUsagesProvider language="Mond"
                                  implementationClass="cool.nofish.mondlanguage.MondFindUsagesProvider"/>
         <lang.refactoringSupport language="Mond"
@@ -43,5 +86,8 @@
         <lang.psiStructureViewFactory language="Mond"
                                       implementationClass="cool.nofish.mondlanguage.MondStructureViewFactory"/>
         <gotoSymbolContributor implementation="cool.nofish.mondlanguage.MondChooseByNameContributor"/>
+        <projectService serviceImplementation="cool.nofish.mondlanguage.MondProjectSettings"/>
+        <projectConfigurable instance="cool.nofish.mondlanguage.MondProjectSettingsConfigurable"
+                             id="mond.project.settings" displayName="Mond"/>
     </extensions>
 </idea-plugin>

@@ -1,9 +1,11 @@
 package cool.nofish.mondlanguage;
 
+import com.intellij.lang.ASTNode;
 import com.intellij.openapi.project.Project;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiFileFactory;
+import com.intellij.psi.tree.IElementType;
 import cool.nofish.mondlanguage.psi.MondTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -19,16 +21,20 @@ public final class MondElementFactory {
 
     @Nullable
     public static PsiElement createIdentifier(@NotNull Project project, @NotNull String name) {
-        return findIdentifier(createFile(project, "var " + name + " = 0;"));
+        return findNode(createFile(project, "var " + name + " = 0;").getNode(), MondTypes.IDENTIFIER);
     }
 
     @Nullable
-    private static PsiElement findIdentifier(@NotNull PsiElement element) {
-        if (element.getNode().getElementType() == MondTypes.IDENTIFIER) {
-            return element;
-        }
-        for (PsiElement child : element.getChildren()) {
-            PsiElement found = findIdentifier(child);
+    public static PsiElement createString(@NotNull Project project, @NotNull String value) {
+        return findNode(createFile(project, "var s = \"" + value.replace("\"", "\\\"") + "\";").getNode(),
+                MondTypes.STRING);
+    }
+
+    @Nullable
+    private static PsiElement findNode(@NotNull ASTNode node, @NotNull IElementType type) {
+        if (node.getElementType() == type) return node.getPsi();
+        for (ASTNode child : node.getChildren(null)) {
+            PsiElement found = findNode(child, type);
             if (found != null) return found;
         }
         return null;

@@ -81,12 +81,17 @@ parameter ::= ELLIPSIS? IDENTIFIER {
   implements="cool.nofish.mondlanguage.psi.MondNamedElement"
 }
 
+namedBinding ::= IDENTIFIER {
+  mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
+  implements="cool.nofish.mondlanguage.psi.MondNamedElement"
+}
+
 parameterList ::= LPAREN (parameter (COMMA parameter)*)? RPAREN
-private objectDestructuring ::= LBRACE (destructField (COMMA destructField)* COMMA?)? RBRACE
-private arrayDestructuring ::= LBRACKET (destructIndex (COMMA destructIndex)* COMMA?)? RBRACKET
-private destructField ::= IDENTIFIER (COLON IDENTIFIER)?
-private destructIndex ::= ELLIPSIS? IDENTIFIER
-functionBody ::= block | ARROW expression SEMICOLON?
+objectDestructuring ::= LBRACE (destructField (COMMA destructField)* COMMA?)? RBRACE
+arrayDestructuring ::= LBRACKET (destructIndex (COMMA destructIndex)* COMMA?)? RBRACKET
+destructField ::= namedBinding (COLON namedBinding)?
+destructIndex ::= ELLIPSIS? namedBinding
+functionBody ::= block | ARROW expression
 block ::= LBRACE statement* RBRACE
 
 ifStatement ::= IF LPAREN expression RPAREN statement (ELSE statement)?
@@ -102,14 +107,14 @@ private forInit ::= VAR varBinding (COMMA varBinding)* SEMICOLON
 private forCondition ::= expression
 private forUpdate ::= expression (COMMA expression)*
 
-foreachStatement ::= FOREACH LPAREN VAR (IDENTIFIER | objectDestructuring | arrayDestructuring) IN expression RPAREN statement
+foreachStatement ::= FOREACH LPAREN VAR (namedBinding | objectDestructuring | arrayDestructuring) IN expression RPAREN statement
 
 returnStatement ::= RETURN expression? SEMICOLON
 yieldStatement ::= YIELD expression? SEMICOLON
 breakStatement ::= BREAK SEMICOLON
 continueStatement ::= CONTINUE SEMICOLON
 debuggerStatement ::= DEBUGGER SEMICOLON
-declareGlobalsStatement ::= DECLARE_GLOBALS IDENTIFIER (COMMA IDENTIFIER)* SEMICOLON
+declareGlobalsStatement ::= DECLARE_GLOBALS namedBinding (COMMA namedBinding)* SEMICOLON
 
 importStatement ::= IMPORT moduleReference SEMICOLON
 fromImportStatement ::= FROM moduleReference IMPORT importBindings SEMICOLON
@@ -153,12 +158,16 @@ private postfixSuffix ::= DOT IDENTIFIER
                         | MINUS_MINUS
                         | switchExpressionSuffix
 private switchExpressionSuffix ::= SWITCH LBRACE switchArm (COMMA switchArm)* RBRACE
-private switchArm ::= switchPattern (IDENTIFIER expression)? ARROW expression
-private switchPattern ::= VAR IDENTIFIER
-                        | objectDestructuring
-                        | arrayDestructuring
-                        | IDENTIFIER
-                        | expression (COMMA expression)*
+switchArm ::= switchPattern (IDENTIFIER expression)? ARROW expression
+switchPattern ::= switchBinding
+                | objectDestructuring
+                | arrayDestructuring
+                | IDENTIFIER
+                | expression (COMMA expression)*
+switchBinding ::= VAR IDENTIFIER {
+  mixin="cool.nofish.mondlanguage.psi.impl.MondNamedElementImpl"
+  implements="cool.nofish.mondlanguage.psi.MondNamedElement"
+}
 private indexOrSlice ::= slice | expression
 private slice ::= expression? COLON expression? (COLON expression)?
 
@@ -173,15 +182,15 @@ private primaryExpression ::= literal
 
 private literal ::= NUMBER | STRING | TRUE | FALSE | NULL | UNDEFINED | NAN | INFINITY | GLOBAL
 private parenthesizedExpression ::= LPAREN expression RPAREN
-private arrowExpression ::= (IDENTIFIER | LPAREN (parameter (COMMA parameter)*)? RPAREN) ARROW (block | expression)
-private functionExpression ::= FUN parameterList functionBody
-private seqExpression ::= SEQ parameterList functionBody
+arrowExpression ::= (IDENTIFIER | LPAREN (parameter (COMMA parameter)*)? RPAREN) ARROW (block | expression)
+functionExpression ::= FUN parameterList functionBody
+seqExpression ::= SEQ parameterList functionBody
 private yieldExpression ::= YIELD expression?
 private udoOperator ::= UDO_OP
 
 arrayInitializer ::= LBRACKET (argument (COMMA argument)* COMMA?)? RBRACKET
 objectInitializer ::= LBRACE (objectEntry (COMMA objectEntry)* COMMA?)? RBRACE
-private objectEntry ::= decorator* (FUN | SEQ) IDENTIFIER parameterList functionBody
+objectEntry ::= decorator* (FUN | SEQ) IDENTIFIER parameterList functionBody
                       | IDENTIFIER parameterList functionBody
                       | (IDENTIFIER | STRING) COLON expression
                       | IDENTIFIER

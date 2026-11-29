@@ -25,8 +25,25 @@ public class MondColorSettingsPage implements ColorSettingsPage {
             new AttributesDescriptor("Parentheses", MondSyntaxHighlighter.PARENTHESES),
             new AttributesDescriptor("Comma", MondSyntaxHighlighter.COMMA),
             new AttributesDescriptor("Semicolon", MondSyntaxHighlighter.SEMICOLON),
-            new AttributesDescriptor("Identifiers", MondSyntaxHighlighter.IDENTIFIER)
+            new AttributesDescriptor("Identifiers", MondSyntaxHighlighter.IDENTIFIER),
+            new AttributesDescriptor("Local variables", MondSyntaxHighlighter.LOCAL_VARIABLE),
+            new AttributesDescriptor("Parameters", MondSyntaxHighlighter.PARAMETER),
+            new AttributesDescriptor("Imported symbols", MondSyntaxHighlighter.IMPORT_BINDING),
+            new AttributesDescriptor("Constant declarations", MondSyntaxHighlighter.CONST_DECLARATION),
+            new AttributesDescriptor("Built-in functions", MondSyntaxHighlighter.BUILTIN),
+            new AttributesDescriptor("Decorators", MondSyntaxHighlighter.DECORATOR),
+            new AttributesDescriptor("Host globals", MondSyntaxHighlighter.HOST_GLOBAL)
     };
+
+    private static final Map<String, TextAttributesKey> TAGS = Map.of(
+            "local", MondSyntaxHighlighter.LOCAL_VARIABLE,
+            "param", MondSyntaxHighlighter.PARAMETER,
+            "imported", MondSyntaxHighlighter.IMPORT_BINDING,
+            "const", MondSyntaxHighlighter.CONST_DECLARATION,
+            "builtin", MondSyntaxHighlighter.BUILTIN,
+            "decorator", MondSyntaxHighlighter.DECORATOR,
+            "host", MondSyntaxHighlighter.HOST_GLOBAL
+    );
 
     @Nullable
     @Override
@@ -44,27 +61,22 @@ public class MondColorSettingsPage implements ColorSettingsPage {
     @Override
     public String getDemoText() {
         return "// Mond language demo\n"
-                + "const limit = 10;\n"
-                + "var numbers = [1, 2, 3,];\n"
-                + "var config = { name: \"mond\", version: 1 };\n"
-                + "@decorate\n"
-                + "fun sum(a, b) -> a + b;\n"
-                + "seq counter(n) {\n"
-                + "    for (var i = 0; i < n; i++) {\n"
-                + "        yield i;\n"
-                + "    }\n"
-                + "}\n"
-                + "if (limit > 0 && numbers[0] != null) {\n"
-                + "    print(sum(1, 2));\n"
-                + "} else {\n"
-                + "    print(\"empty\");\n"
+                + "import <imported>Utilities</imported>;\n"
+                + "const <const>limit</const> = 10;\n"
+                + "var <local>numbers</local> = [1, 2, 3,];\n"
+                + "var <local>config</local> = { name: \"mond\", version: 1 };\n"
+                + "@<decorator>decorate</decorator>\n"
+                + "fun sum(<param>a</param>, <param>b</param>) -> <param>a</param> + <param>b</param>;\n"
+                + "<host>console</host>.<builtin>printLn</builtin>(<local>limit</local>);\n"
+                + "foreach (var <local>item</local> in <local>numbers</local>) {\n"
+                + "    <builtin>print</builtin>(<local>item</local>);\n"
                 + "}\n";
     }
 
     @Nullable
     @Override
     public Map<String, TextAttributesKey> getAdditionalHighlightingTagToDescriptorMap() {
-        return null;
+        return TAGS;
     }
 
     @Override

@@ -12,8 +12,14 @@ import com.intellij.psi.PsiFile;
 import com.intellij.psi.TokenType;
 import com.intellij.psi.util.PsiTreeUtil;
 import com.intellij.util.ProcessingContext;
+import cool.nofish.mondlanguage.psi.MondFromImportStatement;
+import cool.nofish.mondlanguage.psi.MondImportBindings;
+import cool.nofish.mondlanguage.psi.MondModuleReference;
 import cool.nofish.mondlanguage.psi.MondTypes;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public class MondCompletionContributor extends CompletionContributor {
     public MondCompletionContributor() {
@@ -27,31 +33,97 @@ public class MondCompletionContributor extends CompletionContributor {
                         PsiElement position = parameters.getPosition();
                         if (isInCommentOrString(position)) return;
 
-                        PsiFile file = position.getContainingFile();
+                        if (isModuleReference(position)) {
+                            completeModules(position, result);
+                            return;
+                        }
+
+                        Set<String> seen = new LinkedHashSet<>();
+                        if (isImportBinding(position)) {
+                            completeImportBindings(position, result, seen);
+                            return;
+                        }
+                        if (isMemberAccess(position)) {
+                            completeQualified(position, result, seen);
+                        }
+
                         for (String keyword : MondUtil.keywords()) {
-                            result.addElement(LookupElementBuilder.create(keyword)
-                                    .withIcon(MondIcons.FILE)
-                                    .withTypeText("keyword", true));
+                            add(result, seen, keyword, "keyword", MondIcons.FILE);
                         }
                         for (String constant : MondUtil.constants()) {
-                            result.addElement(LookupElementBuilder.create(constant)
-                                    .withIcon(MondIcons.FILE)
-                                    .withTypeText("constant", true));
+                            add(result, seen, constant, "constant", MondIcons.FILE);
                         }
-                        for (String builtin : MondUtil.builtins()) {
-                            result.addElement(LookupElementBuilder.create(builtin)
-                                    .withIcon(MondIcons.FUNCTION)
-                                    .withTypeText("built-in", true));
+                        for (String builtin : MondUtil.builtins(position.getProject())) {
+                            add(result, seen, builtin, "built-in", MondIcons.FUNCTION);
                         }
-                        if (file != null) {
-                            for (String name : MondUtil.allCompletionNames(file)) {
-                                result.addElement(LookupElementBuilder.create(name)
-                                        .withIcon(MondIcons.VARIABLE)
-                                        .withTypeText("symbol", true));
-                            }
+                        for (MondSymbol symbol : MondScopeResolver.visibleSymbols(position)) {
+                            add(result, seen, symbol.name(), "symbol", MondIcons.VARIABLE);
                         }
                     }
                 });
+    }
+
+    private static void add(@NotNull CompletionResultSet result, @NotNull Set<String> seen,
+                            @NotNull String name, @NotNull String type,
+                            @NotNull javax.swing.Icon icon) {
+        if (seen.add(name)) {
+            result.addElement(LookupElementBuilder.create(name).withIcon(icon).withTypeText(type, true));
+        }
+    }
+
+    private static void completeModules(@NotNull PsiElement position, @NotNull CompletionResultSet result) {
+        Set<String> seen = new LinkedHashSet<>();
+        for (PsiFile file : MondModuleIndex.listModules(position)) {
+            String name = MondModuleIndex.normalizeModuleName(file.getName());
+            int dot = name.lastIndexOf('.');
+            if (dot > 0) name = name.substring(0, dot);
+            if (seen.add(name)) {
+                result.addElement(LookupElementBuilder.create(name)
+                        .withIcon(MondIcons.FILE).withTypeText("module", true));
+            }
+        }
+    }
+
+    private static void completeImportBindings(@NotNull PsiElement position, @NotNull CompletionResultSet result,
+                                               @NotNull Set<String> seen) {
+        MondFromImportStatement statement = PsiTreeUtil.getParentOfType(position, MondFromImportStatement.class);
+        MondModuleReference reference = statement == null ? null
+                : PsiTreeUtil.findChildOfType(statement, MondModuleReference.class);
+        if (reference == null) return;
+        for (PsiFile module : MondModuleIndex.resolveModule(position, MondModuleIndex.moduleName(reference))) {
+            for (MondSymbol symbol : MondModuleIndex.exportedSymbols(module)) {
+                add(result, seen, symbol.name(), "export", MondIcons.FUNCTION);
+            }
+        }
+    }
+
+    private static void completeQualified(@NotNull PsiElement position, @NotNull CompletionResultSet result,
+                                          @NotNull Set<String> seen) {
+        PsiElement dot = PsiTreeUtil.prevVisibleLeaf(position);
+        if (dot == null || dot.getNode().getElementType() != MondTypes.DOT) return;
+        PsiElement qualifier = PsiTreeUtil.prevVisibleLeaf(dot);
+        if (qualifier == null) return;
+        String qualifierName = MondModuleIndex.normalizeModuleName(qualifier.getText());
+        for (MondSymbol symbol : MondScopeResolver.resolve(position, qualifierName)) {
+            if (symbol.kind() != MondSymbol.Kind.MODULE || !(symbol.target() instanceof PsiFile module)) continue;
+            for (MondSymbol exported : MondModuleIndex.exportedSymbols(module)) {
+                add(result, seen, exported.name(), "export", MondIcons.FUNCTION);
+            }
+        }
+    }
+
+    private static boolean isModuleReference(@NotNull PsiElement position) {
+        PsiElement parent = position.getParent();
+        return parent != null && parent.getNode().getElementType() == MondTypes.MODULE_REFERENCE;
+    }
+
+    private static boolean isImportBinding(@NotNull PsiElement position) {
+        return PsiTreeUtil.getParentOfType(position, MondImportBindings.class) != null;
+    }
+
+    private static boolean isMemberAccess(@NotNull PsiElement position) {
+        PsiElement leaf = PsiTreeUtil.prevVisibleLeaf(position);
+        return leaf != null && leaf.getNode().getElementType() == MondTypes.DOT;
     }
 
     private static boolean isInCommentOrString(@NotNull PsiElement position) {

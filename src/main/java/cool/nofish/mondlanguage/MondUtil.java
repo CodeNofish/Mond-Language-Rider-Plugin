@@ -2,12 +2,12 @@ package cool.nofish.mondlanguage;
 
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Key;
-import com.intellij.openapi.util.text.StringUtil;
+import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiManager;
 import com.intellij.psi.PsiNameIdentifierOwner;
-import com.intellij.psi.search.FilenameIndex;
+import com.intellij.psi.search.FileTypeIndex;
 import com.intellij.psi.search.GlobalSearchScope;
 import com.intellij.psi.tree.IElementType;
 import com.intellij.psi.util.CachedValue;
@@ -20,15 +20,18 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 
 public final class MondUtil {
     private static final Key<CachedValue<List<PsiElement>>> DECLARATIONS_KEY = new Key<>("mond.declarations");
+    private static final List<String> MODULE_EXTENSIONS = MondFileType.EXTENSIONS.stream()
+            .map(extension -> "." + extension)
+            .toList();
 
     private static final Set<IElementType> DECLARATION_TYPES = Set.of(
             MondTypes.VAR_BINDING,
@@ -36,7 +39,9 @@ public final class MondUtil {
             MondTypes.FUNCTION_DECLARATION,
             MondTypes.SEQ_DECLARATION,
             MondTypes.UDO_DECLARATION,
-            MondTypes.PARAMETER
+            MondTypes.SWITCH_BINDING,
+            MondTypes.PARAMETER,
+            MondTypes.NAMED_BINDING
     );
 
     private static final Set<String> KEYWORDS = Set.of(
@@ -68,14 +73,71 @@ public final class MondUtil {
             "whenAll", "whenAny", "Task", "TaskCompletionSource", "CancellationTokenSource",
             "CancellationToken", "getTask", "setCanceled", "setException", "setResult",
             "isCancellationRequested", "getToken", "cancel", "cancelAfter", "register",
-            "throwIfCancellationRequested"
+            "throwIfCancellationRequested",
+            "Char", "Math", "Json", "Operators", "Parse", "Proxy", "Require",
+            "Async", "Random", "Task", "Type", "Object", "String", "Array"
     );
 
     private MondUtil() {
     }
 
     public static boolean isDeclaration(@NotNull PsiElement element) {
-        return DECLARATION_TYPES.contains(element.getNode().getElementType());
+        return DECLARATION_TYPES.contains(element.getNode().getElementType())
+                && !isImportSourceName(element)
+                && !isImportBindingName(element);
+    }
+
+    public static boolean isImportBindingName(@NotNull PsiElement element) {
+        PsiElement parent = element.getParent();
+        if (parent == null || parent.getNode().getElementType() != MondTypes.DESTRUCT_FIELD) return false;
+        PsiElement grandParent = parent.getParent();
+        return grandParent != null && grandParent.getNode().getElementType() == MondTypes.IMPORT_BINDINGS;
+    }
+
+    public static boolean isDeclarationName(@NotNull PsiElement identifier) {
+        PsiElement parent = identifier.getParent();
+        return parent != null && isDeclaration(parent);
+    }
+
+    public static boolean isMemberAccess(@NotNull PsiElement element) {
+        PsiElement previous = PsiTreeUtil.prevVisibleLeaf(element);
+        return previous != null && previous.getNode().getElementType() == MondTypes.DOT;
+    }
+
+    public static boolean isModuleName(@NotNull PsiElement element) {
+        PsiElement parent = element.getParent();
+        return parent != null && parent.getNode().getElementType() == MondTypes.MODULE_REFERENCE;
+    }
+
+    public static boolean isObjectKey(@NotNull PsiElement identifier) {
+        PsiElement parent = identifier.getParent();
+        PsiElement next = PsiTreeUtil.nextVisibleLeaf(identifier);
+        if (parent == null) return false;
+        var type = parent.getNode().getElementType();
+        if (type == MondTypes.OBJECT_ENTRY) return true;
+        return type == MondTypes.OBJECT_INITIALIZER
+                && next != null && next.getNode().getElementType() == MondTypes.COLON;
+    }
+
+    public static boolean isImportSourceName(@NotNull PsiElement element) {
+        PsiElement parent = element.getParent();
+        if (parent == null || parent.getNode().getElementType() != MondTypes.DESTRUCT_FIELD) return false;
+        PsiElement first = null;
+        boolean colonSeen = false;
+        for (PsiElement child : parent.getChildren()) {
+            IElementType type = child.getNode().getElementType();
+            if (type == MondTypes.NAMED_BINDING && first == null && !colonSeen) first = child;
+            if (type == MondTypes.COLON) colonSeen = true;
+        }
+        return colonSeen && element == first;
+    }
+
+    public static boolean isRequireArgument(@NotNull PsiElement element) {
+        PsiElement previous = PsiTreeUtil.prevVisibleLeaf(element);
+        if (previous == null || previous.getNode().getElementType() != MondTypes.LPAREN) return false;
+        PsiElement callee = PsiTreeUtil.prevVisibleLeaf(previous);
+        return callee != null && callee.getNode().getElementType() == MondTypes.IDENTIFIER
+                && "require".equals(callee.getText());
     }
 
     public static boolean isTopLevelDeclaration(@NotNull PsiElement element) {
@@ -107,26 +169,25 @@ public final class MondUtil {
                 }
             }
             return CachedValueProvider.Result.create(
-                    result, PsiModificationTracker.getInstance(file.getProject()).getModificationCount());
+                    result, PsiModificationTracker.getInstance(file.getProject()));
         }, false);
     }
 
     @NotNull
     public static List<PsiElement> findDeclarations(@NotNull PsiElement context, @NotNull String name) {
-        List<PsiElement> result = new ArrayList<>();
-        PsiFile file = context.getContainingFile();
-        if (file != null) {
-            for (PsiElement declaration : declarationsInFile(file)) {
-                if (name.equals(nameOf(declaration))) result.add(declaration);
-            }
-        }
-        return result;
+        return MondScopeResolver.resolve(context, name).stream()
+                .map(MondSymbol::declaration)
+                .filter(Objects::nonNull)
+                .toList();
     }
 
     @NotNull
     public static List<PsiElement> findDeclarations(@NotNull Project project, @NotNull String name) {
         List<PsiElement> result = new ArrayList<>();
-        for (PsiFile file : findModuleFiles(project, "")) {
+        for (VirtualFile virtualFile : FileTypeIndex.getFiles(MondFileType.INSTANCE,
+                GlobalSearchScope.allScope(project))) {
+            PsiFile file = PsiManager.getInstance(project).findFile(virtualFile);
+            if (file == null) continue;
             for (PsiElement declaration : declarationsInFile(file)) {
                 if (name.equals(nameOf(declaration))) result.add(declaration);
             }
@@ -140,26 +201,61 @@ public final class MondUtil {
         return files.isEmpty() ? null : files.get(0);
     }
 
+    @Nullable
+    public static PsiFile resolveModule(@NotNull PsiElement context, @NotNull String moduleName) {
+        List<PsiFile> files = MondModuleIndex.resolveModule(context, moduleName);
+        return files.isEmpty() ? null : files.get(0);
+    }
+
     @NotNull
     public static List<PsiFile> findModuleFiles(@NotNull Project project, @NotNull String moduleName) {
-        String normalized = moduleName.trim().replace('\\', '/');
-        if (normalized.contains("/")) {
-            normalized = normalized.substring(normalized.lastIndexOf('/') + 1);
+        String name = moduleName.trim().replace('\\', '/');
+        if (name.length() >= 2) {
+            char first = name.charAt(0);
+            char last = name.charAt(name.length() - 1);
+            if ((first == '"' && last == '"') || (first == '\'' && last == '\'')) {
+                name = name.substring(1, name.length() - 1);
+            }
         }
-        if (normalized.startsWith("\"") && normalized.endsWith("\"")) {
-            normalized = normalized.substring(1, normalized.length() - 1);
-        }
-        String fileName = normalized.endsWith(".mnd") ? normalized : normalized + ".mnd";
-        if (fileName.isEmpty() || fileName.equals(".mnd")) return Collections.emptyList();
+        if (name.isEmpty()) return Collections.emptyList();
 
-        GlobalSearchScope scope = GlobalSearchScope.allScope(project);
-        PsiFile[] files = FilenameIndex.getFilesByName(project, fileName, scope);
-        List<PsiFile> result = new ArrayList<>(Arrays.asList(files));
-        if (result.isEmpty() && StringUtil.isNotEmpty(fileName)) {
-            result.addAll(Arrays.asList(FilenameIndex.getFilesByName(
-                    project, fileName.toLowerCase(Locale.ROOT), scope)));
+        List<String> candidates = hasModuleExtension(name)
+                ? List.of(name)
+                : List.of(name, name + ".mnd", name + ".mond");
+
+        List<PsiFile> result = new ArrayList<>();
+        Set<String> seen = new LinkedHashSet<>();
+        for (String configured : settings(project).getSearchDirectories()) {
+            String normalized = configured.trim().replace('\\', '/');
+            if (normalized.isEmpty()) continue;
+            String fullPath = normalized.startsWith("/") || normalized.matches("^[A-Za-z]:/.*")
+                    ? normalized
+                    : (project.getBasePath() == null ? normalized : project.getBasePath() + "/" + normalized);
+            VirtualFile directory = com.intellij.openapi.vfs.LocalFileSystem.getInstance().findFileByPath(fullPath);
+            if (directory == null) continue;
+            for (String candidate : candidates) {
+                VirtualFile found = directory.findFileByRelativePath(candidate);
+                if (found == null || !found.isValid() || found.isDirectory()) continue;
+                if (!seen.add(found.getPath())) continue;
+                PsiFile file = PsiManager.getInstance(project).findFile(found);
+                if (file != null) result.add(file);
+            }
         }
-        return result;
+        return List.copyOf(result);
+    }
+
+    public static boolean hasModuleExtension(@NotNull String fileName) {
+        String lowerCase = fileName.toLowerCase(Locale.ROOT);
+        for (String extension : MODULE_EXTENSIONS) {
+            if (lowerCase.endsWith(extension)) return true;
+        }
+        return false;
+    }
+
+    @NotNull
+    public static String moduleFileName(@NotNull String moduleName) {
+        String name = moduleName.trim();
+        return hasModuleExtension(name) ? name : name + "." + MondFileType.DEFAULT_EXTENSION;
     }
 
     @NotNull
@@ -178,10 +274,22 @@ public final class MondUtil {
     }
 
     @NotNull
+    public static List<String> builtins(@NotNull Project project) {
+        LinkedHashSet<String> result = new LinkedHashSet<>(BUILTINS);
+        result.addAll(settings(project).getProvidedGlobals());
+        return List.copyOf(result);
+    }
+
+    @NotNull
+    public static MondProjectSettings settings(@NotNull Project project) {
+        return MondProjectSettings.getInstance(project);
+    }
+
+    @NotNull
     public static Set<String> allCompletionNames(@NotNull PsiFile file) {
         Set<String> result = new LinkedHashSet<>();
         result.addAll(KEYWORDS);
-        result.addAll(BUILTINS);
+        result.addAll(builtins(file.getProject()));
         for (PsiElement declaration : declarationsInFile(file)) {
             String name = nameOf(declaration);
             if (name != null) result.add(name);

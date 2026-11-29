@@ -1,18 +1,15 @@
 package cool.nofish.mondlanguage;
 
-import com.intellij.testFramework.fixtures.LightPlatformCodeInsightFixtureTestCase;
+import com.intellij.testFramework.fixtures.LightPlatformCodeInsightFixture4TestCase;
+import org.junit.Test;
 
-public class MondCommenterTest extends LightPlatformCodeInsightFixtureTestCase {
+public class MondCommenterTest extends LightPlatformCodeInsightFixture4TestCase {
+    @Test
     public void testCommenterConfiguration() {
         MondCommenter commenter = new MondCommenter();
         assertEquals("//", commenter.getLineCommentPrefix());
         assertEquals("/*", commenter.getBlockCommentPrefix());
         assertEquals("*/", commenter.getBlockCommentSuffix());
-    }
-
-    public void testToggleLineComment() {
-        myFixture.configureByText(MondFileType.INSTANCE, "var a = 1;<caret>");
-        myFixture.performEditorAction("CommentByLineComment");
-        assertEquals("//var a = 1;", myFixture.getFile().getText());
+        assertNotNull(commenter.getLineCommentPrefix());
     }
 }

@@ -1,0 +1,11 @@
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\bin\Debug\netstandard2.0\Fishwork.Mond.SourceGenerator.deps.json
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\bin\Debug\netstandard2.0\Fishwork.Mond.SourceGenerator.dll
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\bin\Debug\netstandard2.0\Fishwork.Mond.SourceGenerator.pdb
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\obj\Debug\netstandard2.0\MondSourceGenerators.csproj.AssemblyReference.cache
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\obj\Debug\netstandard2.0\MondSourceGenerators.GeneratedMSBuildEditorConfig.editorconfig
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\obj\Debug\netstandard2.0\MondSourceGenerators.AssemblyInfoInputs.cache
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\obj\Debug\netstandard2.0\MondSourceGenerators.AssemblyInfo.cs
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\obj\Debug\netstandard2.0\MondSourceGenerators.csproj.CoreCompileInputs.cache
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\obj\Debug\netstandard2.0\MondSourceGenerators.sourcelink.json
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\obj\Debug\netstandard2.0\Fishwork.Mond.SourceGenerator.dll
+D:\MyProject\Fishwork\Packages\Fishwork\Fishwork.Mond\Generator\Source~\MondSourceGenerators\obj\Debug\netstandard2.0\Fishwork.Mond.SourceGenerator.pdb

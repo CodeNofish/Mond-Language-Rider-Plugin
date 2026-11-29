@@ -108,26 +108,38 @@ public class MondAnnotator implements Annotator {
 }
 ```
 
-### P1：编辑体验类扩展
+### P1：编辑体验类扩展（已完成）
 
-这些是 JetBrains 自定义语言插件常见的 IDE 能力，当前还没接：
+这十二项已全部落地，且没有改动 `Mond.bnf` / `Mond.flex`，官方 20 个样例仍保持零解析错误、零语义诊断：
 
-| 功能 | 对应扩展点/机制 | 价值 |
+| 功能 | 实现类 | 扩展点 |
 |---|---|---|
-| Formatter / 代码格式化 | `lang.formatter` / `FormattingModelBuilder` | `Ctrl+Alt+L` 格式化 `.mnd` |
-| Code Style 设置页 | `codeStyleSettingsProvider` | 缩进、空格、换行策略 |
-| Quick Documentation | `lang.documentationProvider` | 悬停显示函数/模块/装饰器文档 |
-| Line Marker | `lineMarkerProvider` | 标记导出、导入、装饰器、C# 绑定 |
-| Inlay Hints | `codeInsight.inlayProvider` | 显示参数名、推断类型提示 |
-| Parameter Hints | `ParameterHintsProvider` | 函数调用参数名提示 |
-| Live Templates | `liveTemplate` | 快速生成 `fun`、`seq`、`foreach`、`export` 等 |
-| Intentions | `intentionAction` | 快速转成 `export`、生成模块、提取函数 |
-| Postfix Completion | `codeInsight.postfixTemplate` | 如 `expr.printLn` |
-| 括号/引号自动匹配 | `lang.bracketMatcher` / `typedHandler` | 提升编辑手感 |
-| 语义高亮 | `RainbowHighlighter` / `HighlightVisitor` | 区分局部变量、参数、导入符号、常量 |
-| Spell Checking | `spellchecker` | 注释、字符串拼写检查 |
+| Formatter / 代码格式化 | `formatting.MondFormattingModelBuilder`、`formatting.MondBlock` | `lang.formatter` |
+| Code Style 设置页 | `formatting.MondCodeStyleSettingsProvider`、`MondLanguageCodeStyleSettingsProvider`、`MondCodeStyleSettings` | `codeStyleSettingsProvider`、`langCodeStyleSettingsProvider` |
+| Quick Documentation | `MondDocumentationProvider` | `lang.documentationProvider` |
+| Line Marker | `MondLineMarkerProvider` | `codeInsight.lineMarkerProvider` |
+| Inlay Hints | `hints.MondInlayHintsProvider`、`hints.MondInlayHintComputer` | `codeInsight.inlayProvider` |
+| Parameter Hints | `hints.MondParameterHintsProvider` | `codeInsight.parameterNameHints` |
+| Live Templates | `templates.MondTemplateContextType` + `resources/liveTemplates/Mond.xml` | `liveTemplateContext`、`defaultLiveTemplates` |
+| Intentions | `intentions.MondExportIntention`、`MondExtractFunctionIntention`、`MondCreateModuleIntention` | `intentionAction` |
+| Postfix Completion | `templates.MondPostfixTemplateProvider`、`templates.MondWrapPostfixTemplate` | `codeInsight.template.postfixTemplateProvider` |
+| 括号/引号自动匹配 | `editor.MondBraceMatcher`、`MondQuoteHandler`、`MondTypedHandler` | `lang.braceMatcher`、`lang.quoteHandler`、`typedHandler` |
+| 语义高亮 | `highlighting.MondSemanticRoles`、`highlighting.MondSemanticAnnotator` | 第二个 `annotator` + 颜色键 |
+| Spell Checking | `spellcheck.MondSpellcheckingStrategy` | `spellchecker.support` |
 
-参考资料目录中其实已经给了教程线索，比如 `16 Formatter.md`、`17 Code Style Settings.md`、`20 Documentation.md`、`21 Spell Checking.md`，只是当前项目还没落地。
+#### 配置与快捷键
+
+- 格式化：`Ctrl+Alt+L`。设置路径 `Settings | Editor | Code Style | Mond`：标准缩进/空格/空行页签 + Mond 自定义页签
+  （`SPACE_INSIDE_OBJECT_BRACES` 对象花括号内空格，`BLANK_LINES_BETWEEN_TOP_LEVEL_DECLARATIONS` 顶层声明之间空行）。
+- Code Style 默认值：4 空格缩进、不使用 Tab、顶层声明之间 1 个空行。
+- 语义高亮配色：`Settings | Editor | Color Scheme | Mond`，可单独配置局部变量、参数、导入符号、常量、内置符号、装饰器、宿主全局 7 类颜色。
+- Inlay Hints：`Settings | Editor | Inlay Hints | Mond`，仅保留 `Literal kind hints`（字面量值类别提示，默认开启）。
+  动态语言不做静态类型推断，参数名提示默认跟随平台参数名提示开关。
+- Live Templates：在 `.mnd` 文件中输入 `fun`、`seq`、`udo`、`foreach`、`export`、`import` 后按 `Tab`；
+  模板上下文 ID 为 `MOND`，可在 `Settings | Editor | Live Templates | Mond` 中查看与编辑。
+- Postfix Completion：`expr.printLn`、`expr.print`、`expr.not`，在 `Settings | Editor | General | Postfix Completion` 中可开关。
+- Intentions（`Alt+Enter`）：`Add export`（仅 `fun`/`seq`/`udo`/`const`）、`Extract function`、`Create module file`。
+- 拼写检查：设置路径 `Settings | Editor | Natural Languages | Spelling`，只检查注释与字符串，跳过标识符、关键字和模块路径。
 
 ### P2：智能补全和内置库支持
 
@@ -177,14 +189,22 @@ flowchart LR
   E --> F[Rider/Unity Run & Debug]
 ```
 
-建议第一阶段先做：
+实施进度：
 
-1. 作用域与模块索引：为后面的所有能力打基础
-2. 跨文件引用/重命名/Find Usages：立刻提升实用性
-3. Formatter + Code Style：最容易感知的 IDE 能力
-4. Quick Documentation：把 `Docs~` 里的语言/库说明接进 IDE
-5. 测试补齐：当前只有少量解析、高亮、补全、折叠、注释测试，引用/重命名/查找使用还没有覆盖
+1. 作用域与模块索引：已完成（`MondScopeResolver`、`MondModuleIndex`）
+2. 跨文件引用/重命名/Find Usages：已完成
+3. Formatter + Code Style：已完成
+4. Quick Documentation / Line Marker / Inlay & Parameter Hints：已完成
+5. Live Templates / Postfix Completion / Intentions：已完成
+6. 括号引号匹配 / 语义高亮 / Spell Checking：已完成
+7. 测试补齐：已覆盖格式化、文档、行标记、Inlay、后缀模板、Intention、编辑行为、语义高亮、拼写检查
 
 ## 下一步
 
-当前处于问答模式，我不能直接修改文件。如果你认可这个方向，请切换到 Craft 模式，我可以从“作用域索引 + 跨模块解析 + 诊断”开始逐步实现。若需要我直接落地多文件改动和构建验证，建议切换到能力更强的模型后再开始。
+P1 十二项已全部落地，回归方式：
+
+- 全量测试：`gradlew.bat test -Pmond.test.idea=true`
+- 插件打包：`gradlew.bat buildPlugin`，产物为 `build/distributions/mond-language-plugin-<version>.zip`
+- `OfficialSampleDiagnosticsTest` 用于守住官方样例“零解析错误、零语义诊断”基线
+
+后续可继续投入 P2（上下文感知补全、成员补全、自动 import）与 P3（Rider/Unity Run & Debug 集成）。
