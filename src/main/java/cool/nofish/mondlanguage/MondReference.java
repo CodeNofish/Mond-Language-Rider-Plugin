@@ -7,7 +7,7 @@ import com.intellij.psi.PsiElementResolveResult;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiPolyVariantReferenceBase;
 import com.intellij.psi.ResolveResult;
-import com.intellij.psi.util.PsiTreeUtil;
+import cool.nofish.mondlanguage.completion.MondMemberResolver;
 import cool.nofish.mondlanguage.psi.MondTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -62,27 +62,22 @@ public class MondReference extends PsiPolyVariantReferenceBase<PsiElement> {
 
     @Override
     public Object @NotNull [] getVariants() {
-        Set<String> names = new LinkedHashSet<>();
         if (kind == Kind.MODULE || kind == Kind.REQUIRE) {
+            Set<String> names = new LinkedHashSet<>();
             for (PsiFile file : MondModuleIndex.listModules(getElement())) {
-                names.add(file.getName());
+                names.add(MondModuleIndex.baseName(file));
             }
-            return names.stream().map(name -> LookupElementBuilder.create(name).withTypeText("module", true)).toArray();
+            return names.stream().map(name -> LookupElementBuilder.create(name)
+                    .withIcon(MondIcons.FILE).withTypeText("module", true)).toArray();
         }
         if (kind == Kind.QUALIFIED) {
-            String qualifier = qualifierName(getElement());
-            if (qualifier != null) {
-                for (MondSymbol symbol : MondScopeResolver.resolve(getElement(), qualifier)) {
-                    if (symbol.kind() == MondSymbol.Kind.MODULE && symbol.target() instanceof PsiFile module) {
-                        for (MondSymbol exported : MondModuleIndex.exportedSymbols(module)) names.add(exported.name());
-                    }
-                }
-            }
-            if (!names.isEmpty()) {
-                return names.stream().map(name -> LookupElementBuilder.create(name)
-                        .withIcon(MondIcons.FUNCTION).withTypeText("export", true)).toArray();
-            }
+            return MondMemberResolver.members(getElement()).stream()
+                    .map(member -> LookupElementBuilder.create(member.name())
+                            .withIcon(member.kind() == MondSymbol.Kind.CONST ? MondIcons.CONSTANT : MondIcons.FUNCTION)
+                            .withTypeText(member.typeText(), true))
+                    .toArray();
         }
+        Set<String> names = new LinkedHashSet<>();
         for (MondSymbol symbol : MondScopeResolver.visibleSymbols(getElement())) {
             names.add(symbol.name());
         }
@@ -117,29 +112,12 @@ public class MondReference extends PsiPolyVariantReferenceBase<PsiElement> {
 
     @NotNull
     private List<PsiElement> resolveQualified() {
-        String qualifier = qualifierName(getElement());
-        if (qualifier == null) return List.of();
         List<PsiElement> result = new ArrayList<>();
-        for (MondSymbol symbol : MondScopeResolver.resolve(getElement(), qualifier)) {
-            if (symbol.kind() != MondSymbol.Kind.MODULE || !(symbol.target() instanceof PsiFile module)) continue;
-            for (MondSymbol exported : MondModuleIndex.exportedSymbols(module)) {
-                if (!name.equals(exported.name())) continue;
-                PsiElement target = exported.navigationElement();
-                if (target != null) result.add(target);
-            }
+        for (MondMemberResolver.Member member : MondMemberResolver.members(getElement())) {
+            if (!name.equals(member.name()) || member.declaration() == null) continue;
+            result.add(member.declaration());
         }
         return result;
-    }
-
-    @Nullable
-    private static String qualifierName(@NotNull PsiElement element) {
-        PsiElement dot = PsiTreeUtil.prevVisibleLeaf(element);
-        if (dot == null || dot.getNode().getElementType() != MondTypes.DOT) return null;
-        PsiElement qualifier = PsiTreeUtil.prevVisibleLeaf(dot);
-        if (qualifier == null) return null;
-        var type = qualifier.getNode().getElementType();
-        if (type != MondTypes.IDENTIFIER && type != MondTypes.STRING) return null;
-        return MondModuleIndex.normalizeModuleName(qualifier.getText());
     }
 
     @NotNull

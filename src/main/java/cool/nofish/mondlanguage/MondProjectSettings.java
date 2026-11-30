@@ -61,6 +61,15 @@ public final class MondProjectSettings implements PersistentStateComponent<MondP
         state.modificationStamp++;
     }
 
+    public boolean isAutoImportEnabled() {
+        return state.autoImportEnabled;
+    }
+
+    public void setAutoImportEnabled(boolean value) {
+        state.autoImportEnabled = value;
+        state.modificationStamp++;
+    }
+
     public boolean isMakeRootDeclarationsGlobal() {
         return state.makeRootDeclarationsGlobal;
     }
@@ -95,6 +104,7 @@ public final class MondProjectSettings implements PersistentStateComponent<MondP
         public boolean searchBesideScript = true;
         public boolean useImplicitGlobals = false;
         public boolean makeRootDeclarationsGlobal = false;
+        public boolean autoImportEnabled = true;
         public List<String> providedGlobals = new ArrayList<>();
         public long modificationStamp = 0;
 

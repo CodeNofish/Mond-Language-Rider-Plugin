@@ -76,6 +76,8 @@
         <defaultLiveTemplates file="/liveTemplates/Mond.xml"/>
         <completion.contributor language="Mond"
                                 implementationClass="cool.nofish.mondlanguage.MondCompletionContributor"/>
+        <completion.contributor language="Mond"
+                                implementationClass="cool.nofish.mondlanguage.completion.MondAutoImportContributor"/>
         <psi.referenceContributor implementation="cool.nofish.mondlanguage.MondReferenceContributor"/>
         <lang.findUsagesProvider language="Mond"
                                  implementationClass="cool.nofish.mondlanguage.MondFindUsagesProvider"/>

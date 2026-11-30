@@ -46,9 +46,4 @@ public final class MondParameterHintsProvider implements InlayParameterHintsProv
     public @NotNull Set<String> getDefaultBlackList() {
         return Set.of();
     }
-
-    @Override
-    public @NotNull String getSettingsPreview() {
-        return "fun move(point, distance) -> point;\nvar next = move(origin, 2);\n";
-    }
 }

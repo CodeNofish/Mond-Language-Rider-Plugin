@@ -141,36 +141,33 @@ public class MondAnnotator implements Annotator {
 - Intentions（`Alt+Enter`）：`Add export`（仅 `fun`/`seq`/`udo`/`const`）、`Extract function`、`Create module file`。
 - 拼写检查：设置路径 `Settings | Editor | Natural Languages | Spelling`，只检查注释与字符串，跳过标识符、关键字和模块路径。
 
-### P2：智能补全和内置库支持
+### P2：智能补全和内置库支持（已完成）
 
-当前补全是“关键字 + 常量 + 内置函数 + 当前文件符号”的平铺列表：
+补全已从「关键字 + 常量 + 内置函数 + 当前文件符号」的平铺列表升级为按位置判定的候选集合：
 
-```20:54:d:/UnityProject/Mond Language/src/main/java/cool/nofish/mondlanguage/MondCompletionContributor.java
-        extend(CompletionType.BASIC,
-                PlatformPatterns.psiElement().withLanguage(MondLanguage.INSTANCE),
-                new CompletionProvider<>() {
-                    @Override
-                    protected void addCompletions(...) {
-                        ...
-                    }
-                });
-```
+| 能力 | 实现类 | 验证方式 |
+|---|---|---|
+| 上下文感知补全（调用位置只补可调用符号，模块名位置只补 `.mnd`/`.mond` 文件） | `completion.MondCompletionContext`、`MondCompletionContributor` | `MondCompletionContextTest`、`MondCompletionTest` |
+| 成员补全（`obj.` 后补对象字面量字段、原型链、工厂返回值、库命名空间与通用值成员） | `completion.MondObjectShape`、`completion.MondMemberResolver` | `MondMemberCompletionTest` |
+| 装饰器补全（`@` 后只补可解析的装饰器函数） | `MondCompletionContributor#completeDecorators` | `MondCompletionTest` |
+| 导入符号补全（`from Constants import { <caret> }`） | `MondCompletionContributor#completeImportBindings` | `MondCompletionTest`、`MondImportResolutionTest` |
+| 库命名空间与成员（`Math`、`Random`、`Json`、`Char`、`Async`、`Task` 等） | `completion.MondLibrarySymbols` | `MondLibrarySymbolsTest` |
+| 元方法补全（26 个 `__add`/`__call`/`__eq`/`__string` 等，对象键位置） | `MondCompletionContributor#completeObjectKeys`、`MondLibrarySymbols#metaMethods` | `MondLibrarySymbolsTest`、`MondCompletionTest` |
+| 自动 import（跨模块候选附带 `from ... import ...` 并自动插入） | `completion.MondAutoImportCandidates`、`completion.MondImportInsertion`、`completion.MondAutoImportContributor` | `MondAutoImportTest` |
 
-可以继续做：
+已知边界：
 
-- 上下文感知补全：调用位置只补可调用符号，模块名位置只补 `.mnd` 文件
-- 成员补全：`obj.` 后根据对象初始化器/原型补全字段
-- 装饰器补全：只补可解析的装饰器函数
-- 导入符号补全：`from Constants import { <caret> }` 补出该模块导出的符号
-- 库命名空间补全：`Json`、`Math`、`Random`、`Async`、`Task` 等
-- 元方法补全：`__add`、`__call`、`__eq`、`__string` 等
-- 自动 import：输入符号后自动补全 `from ... import ...`
+- 成员补全只沿限定符声明链在文件内推导（深度上限 3、防环缓存），不做跨文件指针分析；无法推导时降级为值类型通用成员。
+- 运行时才确定的对象形状（动态 `setPrototype`、跨模块工厂返回值）不保证补全。
+- 自动 import 只在通用/装饰器位置触发，全项目扫描上限 2000 个文件、200 个候选，超限回退到设置目录内的模块；可在 `Settings | Editor | Mond` 用 `Enable automatic import completion` 关闭。
+
+对应补全数据表的条目全部取自 `MondLanguageDocs`，未新增臆造名称。
 
 ### P3：Rider / Unity / .NET 专属集成
 
 这是最能体现“IDE 扩展”的方向，但需要重新引入 Rider/.NET 相关依赖：
 
-- 为 `.mnd` 添加 Run Configuration，调用 Mond 解释器 / dotnet / Unity 执行脚本
+- 为 `.mnd` `.mond` 添加 Run Configuration，调用 Mond 解释器 / dotnet / Unity 执行脚本
 - 集成 Mond REPL 控制台
 - 对接 `MondRemoteDebugger`，文档中提到端口 `1597`
 - 支持 `debugger;` 语句断点、变量查看、调用栈
@@ -198,13 +195,19 @@ flowchart LR
 5. Live Templates / Postfix Completion / Intentions：已完成
 6. 括号引号匹配 / 语义高亮 / Spell Checking：已完成
 7. 测试补齐：已覆盖格式化、文档、行标记、Inlay、后缀模板、Intention、编辑行为、语义高亮、拼写检查
+8. 智能补全与内置库：已完成（上下文判定、成员补全、装饰器/对象键/导入符号、库命名空间与元方法、自动 import）
 
 ## 下一步
 
-P1 十二项已全部落地，回归方式：
+P1 十二项与 P2 七项均已落地，回归方式：
 
-- 全量测试：`gradlew.bat test -Pmond.test.idea=true`
+- 全量测试：`gradlew.bat test -Pmond.test.idea=true`（26 个测试类 / 121 个用例全绿）
 - 插件打包：`gradlew.bat buildPlugin`，产物为 `build/distributions/mond-language-plugin-<version>.zip`
+- 兼容性验证：`gradlew.bat verifyPlugin`，要求 `Compatible` 且不生成 `deprecated-api-usages.txt`
 - `OfficialSampleDiagnosticsTest` 用于守住官方样例“零解析错误、零语义诊断”基线
 
-后续可继续投入 P2（上下文感知补全、成员补全、自动 import）与 P3（Rider/Unity Run & Debug 集成）。
+新增 API 前请先阅读 [DEPRECATED_APIS.md](DEPRECATED_APIS.md)：其中列明禁止使用的平台废弃 API
+（`TemplateContextType` 多参构造器、`InlayHintsSink.addInlineElement` 三参重载、
+`InlayParameterHintsProvider.getSettingsPreview()` 等）及替代写法与校验手段。
+
+后续可继续投入 P3（Rider/Unity Run & Debug 集成）。

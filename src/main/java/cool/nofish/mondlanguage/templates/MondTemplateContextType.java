@@ -12,10 +12,13 @@ import org.jetbrains.annotations.NotNull;
  */
 public final class MondTemplateContextType extends TemplateContextType {
 
+    /** Must stay in sync with the {@code contextId} attribute of the liveTemplateContext registration. */
     public static final String CONTEXT_ID = "MOND";
 
     public MondTemplateContextType() {
-        super(CONTEXT_ID, "Mond");
+        // 只用单参构造器：contextId 与 baseContext 由 liveTemplateContext 扩展点的
+        // contextId / baseContextId 属性注入，两参与三参构造器在 2026.3 均已废弃。
+        super("Mond");
     }
 
     @Override

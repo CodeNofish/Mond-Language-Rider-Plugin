@@ -73,7 +73,8 @@ public final class MondInlayHintsProvider implements InlayHintsProvider<MondInla
                     return true;
                 }
                 for (MondInlayHintComputer.HintData hint : hints) {
-                    currentSink.addInlineElement(hint.offset(), false, getFactory().smallText(hint.text()));
+                    // 四参重载：三参 addInlineElement 在 2026.3 已废弃
+                    currentSink.addInlineElement(hint.offset(), false, getFactory().smallText(hint.text()), false);
                 }
                 return true;
             }

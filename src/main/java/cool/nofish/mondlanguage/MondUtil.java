@@ -15,6 +15,7 @@ import com.intellij.psi.util.CachedValueProvider;
 import com.intellij.psi.util.CachedValuesManager;
 import com.intellij.psi.util.PsiModificationTracker;
 import com.intellij.psi.util.PsiTreeUtil;
+import cool.nofish.mondlanguage.completion.MondLibrarySymbols;
 import cool.nofish.mondlanguage.psi.MondTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -74,8 +75,7 @@ public final class MondUtil {
             "CancellationToken", "getTask", "setCanceled", "setException", "setResult",
             "isCancellationRequested", "getToken", "cancel", "cancelAfter", "register",
             "throwIfCancellationRequested",
-            "Char", "Math", "Json", "Operators", "Parse", "Proxy", "Require",
-            "Async", "Random", "Task", "Type", "Object", "String", "Array"
+            "Char", "Math", "Json", "Async"
     );
 
     private MondUtil() {
@@ -280,16 +280,43 @@ public final class MondUtil {
         return List.copyOf(result);
     }
 
+    /**
+     * Whether a symbol can be invoked. Used to keep keyword noise out of decorator positions and to order
+     * call-argument candidates.
+     */
+    public static boolean isCallable(@NotNull MondSymbol symbol) {
+        return switch (symbol.kind()) {
+            case FUNCTION, SEQ, UDO -> true;
+            case BUILTIN -> MondLibrarySymbols.isCallableBuiltin(symbol.name());
+            case IMPORT_BINDING -> isFunctionDeclaration(symbol.target());
+            default -> false;
+        };
+    }
+
+    private static boolean isFunctionDeclaration(@Nullable PsiElement element) {
+        if (element == null || element.getNode() == null) return false;
+        var type = element.getNode().getElementType();
+        return type == MondTypes.FUNCTION_DECLARATION
+                || type == MondTypes.SEQ_DECLARATION
+                || type == MondTypes.UDO_DECLARATION;
+    }
+
     @NotNull
     public static MondProjectSettings settings(@NotNull Project project) {
         return MondProjectSettings.getInstance(project);
     }
 
+    /**
+     * Names offered by the general completion context. Built from the same tables the contributor uses so a
+     * new source never has to be registered twice.
+     */
     @NotNull
     public static Set<String> allCompletionNames(@NotNull PsiFile file) {
         Set<String> result = new LinkedHashSet<>();
         result.addAll(KEYWORDS);
+        result.addAll(CONSTANTS);
         result.addAll(builtins(file.getProject()));
+        result.addAll(MondLibrarySymbols.namespaceNames());
         for (PsiElement declaration : declarationsInFile(file)) {
             String name = nameOf(declaration);
             if (name != null) result.add(name);

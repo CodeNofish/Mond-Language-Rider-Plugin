@@ -14,6 +14,7 @@ public class MondProjectSettingsTest extends LightPlatformCodeInsightFixture4Tes
         settings.setUseImplicitGlobals(false);
         settings.setMakeRootDeclarationsGlobal(false);
         settings.setProvidedGlobals(List.of());
+        settings.setAutoImportEnabled(true);
         super.tearDown();
     }
 
@@ -27,17 +28,24 @@ public class MondProjectSettingsTest extends LightPlatformCodeInsightFixture4Tes
         settings.setUseImplicitGlobals(true);
         settings.setMakeRootDeclarationsGlobal(true);
         settings.setProvidedGlobals(List.of("CustomHost", "UnityLog"));
+        settings.setAutoImportEnabled(false);
 
         assertEquals(List.of("scripts", "lib"), settings.getSearchDirectories());
         assertFalse(settings.isSearchBesideScript());
         assertTrue(settings.isUseImplicitGlobals());
         assertTrue(settings.isMakeRootDeclarationsGlobal());
+        assertFalse(settings.isAutoImportEnabled());
         assertEquals(List.of("CustomHost", "UnityLog"), settings.getProvidedGlobals());
         assertTrue(settings.getModificationStamp() > before);
 
         MondProjectSettings.State state = settings.getState();
         assertEquals(List.of("scripts", "lib"), state.searchDirectories);
         assertEquals(List.of("CustomHost", "UnityLog"), state.providedGlobals);
+    }
+
+    @Test
+    public void testAutoImportEnabledByDefault() {
+        assertTrue(MondProjectSettings.getInstance(getProject()).isAutoImportEnabled());
     }
 
     @Test

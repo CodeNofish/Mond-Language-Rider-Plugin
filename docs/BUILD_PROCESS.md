@@ -230,3 +230,113 @@ BUILD SUCCESSFUL in 4m 36s
 ```
 
 结论：截图中提示的废弃 API 问题已全部修复，插件验证通过。
+
+## 八、Plugin Verifier 告警修复记录（2026-11-30 追加）
+
+新增 P1 编辑体验能力（Inlay Hints / Parameter Hints / Live Templates）后，验证器又报告 3 处废弃 API：
+
+```text
+Deprecated methods usages (2)
+  InlayHintsSink.addInlineElement(...)                 (1)
+  InlayParameterHintsProvider.getSettingsPreview()     (1)
+Deprecated constructor usage (1)
+  TemplateContextType.<init>(String, String)           (1)
+```
+
+修复方式：
+
+| 废弃用法 | 替代写法 | 位置 |
+|---|---|---|
+| `TemplateContextType(String, String)` | 单参构造器 `super("Mond")`，id 与 base context 由 `liveTemplateContext` 的 `contextId` / `baseContextId` 注入 | `templates/MondTemplateContextType.java` |
+| `InlayHintsSink.addInlineElement(int, boolean, InlayPresentation)` | 四参重载，末尾传 `false`（与原默认实现一致） | `hints/MondInlayHintsProvider.java` |
+| `InlayParameterHintsProvider.getSettingsPreview()` | 删除该覆盖（全量扫描确认平台已无调用方），预览文案走新 Inlay API 的 `getPreviewText()` | `hints/MondParameterHintsProvider.java` |
+
+补充事实：两参**与三参** `TemplateContextType` 构造器在 263 上都已废弃，只有单参构造器可用；
+`LiveTemplateContextBean.createInstance` 会把扩展点的 `contextId` 注入实例，因此单参写法不会导致
+`getContextId()` 抛 `AssertionError`。
+
+同时在 `build.gradle.kts` 的 `JavaCompile` 上启用 `-Xlint:deprecation`，让 `java.lang.Deprecated` 用法在编译期就暴露。
+
+重新执行验证：
+
+```text
+Plugin cool.nofish.mondlanguage:1.0.0 against RD-263.7307.355: Compatible
+Compatible. 39 usages of experimental API
+```
+
+`build/reports/pluginVerifier/RD-263.7307.355/` 下不再生成 `deprecated-api-usages.txt`，废弃 API 使用为 0；
+剩余 39 处为 `com.intellij.codeInsight.hints.*` 的 `@ApiStatus.Experimental` API，属于 Inlay/Parameter Hints 的
+官方入口，允许使用但升级平台时需回归。
+
+完整的“禁止使用的废弃 API 清单 + 校验手段”见 [DEPRECATED_APIS.md](DEPRECATED_APIS.md)。
+
+## 九、P2 智能补全验证记录（2026-11-30 追加）
+
+P2（上下文感知补全、成员补全、装饰器/对象键/导入符号补全、库命名空间与元方法、自动 import）落地后，
+按同样口径使用项目本地工具链做完整回归。
+
+### 1. 环境与命令
+
+全部使用项目内工具，不依赖系统 `java` / `gradle`：
+
+```bat
+set JAVA_HOME=D:\MyProject\Mond-Language-Rider-Plugin\.tools\jdk-25
+set GRADLE_USER_HOME=D:\MyProject\Mond-Language-Rider-Plugin\.tools\gradle-home
+set TMP=D:\MyProject\Mond-Language-Rider-Plugin\.tools\tmp
+set TEMP=%TMP%
+
+rem 全量测试（必须带 -Pmond.test.idea=true，见下）
+d:\MyProject\Mond-Language-Rider-Plugin\gradlew.bat test -Pmond.test.idea=true --console=plain
+
+rem 打包 + 兼容性验证
+d:\MyProject\Mond-Language-Rider-Plugin\gradlew.bat buildPlugin verifyPlugin -Pmond.test.idea=true --console=plain
+```
+
+`-Pmond.test.idea=true` 会把测试依赖从 `rider("2026.3")` 切换为 `intellijIdea("2026.3")`。
+原因见第 5 节：Rider 轻测试环境要求 .NET solution host（`solution can't be null`），
+而补全/引用/格式化等纯平台能力可在 IU 平台下正常初始化，因此测试统一跑 IU 平台。
+
+### 2. 测试结果
+
+```text
+26 个测试类 / 121 个用例，failures=0，errors=0，skipped=0
+BUILD SUCCESSFUL in 1m 12s
+```
+
+关键任务链：`generateLexer → generateParser → compileJava → compileTestJava → instrumentTestCode → test`。
+`instrumentTestCode` 需要 `.tools\gradle-home` 中已存在 IU 平台发行包（首次会下载解压约 2.5 GB）；
+C 盘空间不足会导致解压失败，本次已将 Gradle 缓存固定在项目内 D 盘目录。
+
+P2 新增/扩充的测试类：
+
+| 测试类 | 覆盖点 |
+|---|---|
+| `MondCompletionContextTest` | 七类补全上下文的判定，含注释与字符串内返回 `NONE` |
+| `MondLibrarySymbolsTest` | 9 个命名空间、26 个元方法、值类型成员（`length` 等）完备性与去重 |
+| `MondMemberCompletionTest` | 对象字面量字段、`setPrototypeAndLock` 内联原型、工厂 + `__call` 返回、`Math.` 成员、成员位置不含关键字、`MondReference` 与补全一致 |
+| `MondAutoImportTest` | 跨文件候选、插入到最后一条 import 之后、同模块 `from` 合并、重复导入幂等、本地符号/内置名不出现、开关关闭后不出现 |
+| `MondCompletionTest`（扩充） | 装饰器只补可调用符号、调用参数位置含常量与变量、对象键位置补元方法 |
+
+日志：`.tools/test-full.log`；报告：`build/reports/tests/test/index.html`、`build/test-results/test/TEST-*.xml`。
+
+### 3. 打包与验证结果
+
+```text
+Plugin cool.nofish.mondlanguage:1.0.0 against IU-263.8311.100: Compatible. 39 usages of experimental API
+BUILD SUCCESSFUL in 15m 40s
+```
+
+- 分发包：`build/distributions/mond-language-plugin-1.0.0.zip`（约 400 KB）
+- `build/reports/pluginVerifier/*/` 下未生成 `deprecated-api-usages.txt`，废弃 API 使用为 0
+- 剩余 39 处均为 `com.intellij.codeInsight.hints.*` 的 `@ApiStatus.Experimental` 入口（P1 Inlay/Parameter Hints）
+- `OfficialSampleDiagnosticsTest` 仍保持官方 20 个样例零解析错误、零语义诊断
+- 日志：`.tools/build-verify-p2.log`
+
+### 4. 验证入口速查
+
+| 目的 | 命令 |
+|---|---|
+| 只跑补全相关测试 | `gradlew.bat test -Pmond.test.idea=true --tests "cool.nofish.mondlanguage.Mond*Completion*" --tests "cool.nofish.mondlanguage.MondAutoImportTest" --tests "cool.nofish.mondlanguage.MondLibrarySymbolsTest"` |
+| 全量测试 | `gradlew.bat test -Pmond.test.idea=true` |
+| 打包 | `gradlew.bat buildPlugin` |
+| 兼容性验证 | `gradlew.bat verifyPlugin` |

@@ -80,6 +80,43 @@ public final class MondModuleIndex {
         return normalizeModuleName(text);
     }
 
+    /** File name without the module extension, matching what completion and module references show. */
+    @NotNull
+    public static String baseName(@NotNull PsiFile file) {
+        String name = normalizeModuleName(file.getName());
+        int dot = name.lastIndexOf('.');
+        return dot > 0 ? name.substring(0, dot) : name;
+    }
+
+    /**
+     * Import text for a module: the bare base name when the module sits next to the current file or directly
+     * inside a configured search directory, otherwise a quoted path relative to the current file. Matches the
+     * rules described in {@code MondLanguageDocs/11_Modules.md}.
+     */
+    @NotNull
+    public static String moduleReferenceFor(@NotNull PsiFile target, @Nullable PsiElement context) {
+        String base = baseName(target);
+        VirtualFile targetFile = target.getVirtualFile();
+        if (context == null || targetFile == null) return base;
+        PsiFile source = context.getContainingFile();
+        if (source == null) return base;
+        VirtualFile sourceFile = source.getOriginalFile().getVirtualFile();
+        if (sourceFile == null) return base;
+        VirtualFile sourceDirectory = sourceFile.getParent();
+        VirtualFile targetDirectory = targetFile.getParent();
+        if (sourceDirectory == null || targetDirectory == null) return base;
+        if (sourceDirectory.equals(targetDirectory)) return base;
+
+        Project project = context.getProject();
+        for (String configured : MondUtil.settings(project).getSearchDirectories()) {
+            VirtualFile directory = resolveDirectory(project, configured);
+            if (directory != null && directory.equals(targetDirectory)) return base;
+        }
+
+        String relative = com.intellij.openapi.vfs.VfsUtilCore.getRelativePath(targetFile, sourceDirectory, '/');
+        return relative == null ? base : '"' + relative + '"';
+    }
+
     @NotNull
     public static List<PsiFile> resolveModule(@NotNull PsiElement context, @NotNull String rawName) {
         return resolveModule(context, rawName, MondUtil.settings(context.getProject()));

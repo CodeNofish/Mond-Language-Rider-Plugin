@@ -25,6 +25,7 @@ public final class MondProjectSettingsConfigurable implements SearchableConfigur
     private JCheckBox searchBesideScript;
     private JCheckBox useImplicitGlobals;
     private JCheckBox makeRootDeclarationsGlobal;
+    private JCheckBox autoImportEnabled;
 
     public MondProjectSettingsConfigurable(@NotNull Project project) {
         settings = MondProjectSettings.getInstance(project);
@@ -59,9 +60,11 @@ public final class MondProjectSettingsConfigurable implements SearchableConfigur
         searchBesideScript = new JCheckBox("Search beside the current script");
         useImplicitGlobals = new JCheckBox("Allow implicit globals for undefined identifiers");
         makeRootDeclarationsGlobal = new JCheckBox("Make root declarations global");
+        autoImportEnabled = new JCheckBox("Enable automatic import completion");
         panel.add(searchBesideScript);
         panel.add(useImplicitGlobals);
         panel.add(makeRootDeclarationsGlobal);
+        panel.add(autoImportEnabled);
 
         reset();
         return panel;
@@ -73,7 +76,8 @@ public final class MondProjectSettingsConfigurable implements SearchableConfigur
                 || !sameLines(providedGlobals.getText(), settings.getProvidedGlobals())
                 || searchBesideScript.isSelected() != settings.isSearchBesideScript()
                 || useImplicitGlobals.isSelected() != settings.isUseImplicitGlobals()
-                || makeRootDeclarationsGlobal.isSelected() != settings.isMakeRootDeclarationsGlobal());
+                || makeRootDeclarationsGlobal.isSelected() != settings.isMakeRootDeclarationsGlobal()
+                || autoImportEnabled.isSelected() != settings.isAutoImportEnabled());
     }
 
     @Override
@@ -84,6 +88,7 @@ public final class MondProjectSettingsConfigurable implements SearchableConfigur
         settings.setSearchBesideScript(searchBesideScript.isSelected());
         settings.setUseImplicitGlobals(useImplicitGlobals.isSelected());
         settings.setMakeRootDeclarationsGlobal(makeRootDeclarationsGlobal.isSelected());
+        settings.setAutoImportEnabled(autoImportEnabled.isSelected());
     }
 
     @Override
@@ -94,6 +99,7 @@ public final class MondProjectSettingsConfigurable implements SearchableConfigur
         searchBesideScript.setSelected(settings.isSearchBesideScript());
         useImplicitGlobals.setSelected(settings.isUseImplicitGlobals());
         makeRootDeclarationsGlobal.setSelected(settings.isMakeRootDeclarationsGlobal());
+        autoImportEnabled.setSelected(settings.isAutoImportEnabled());
     }
 
     public void disposeUIComponent() {
@@ -103,6 +109,7 @@ public final class MondProjectSettingsConfigurable implements SearchableConfigur
         searchBesideScript = null;
         useImplicitGlobals = null;
         makeRootDeclarationsGlobal = null;
+        autoImportEnabled = null;
     }
 
     private static List<String> lines(String text) {
