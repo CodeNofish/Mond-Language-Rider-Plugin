@@ -40,7 +40,7 @@ jobs:
           cache-read-only: true
 
       - name: Build, test and verify
-        run: ./gradlew buildPlugin check verifyPlugin --stacktrace
+        run: bash ./gradlew buildPlugin check verifyPlugin --stacktrace
 
       - name: Validate publish token
         env:
@@ -59,7 +59,7 @@ jobs:
           RELEASE_NOTE="./build/tmp/release_note.txt"
           mkdir -p "$(dirname "$RELEASE_NOTE")"
           echo "$CHANGELOG" > "$RELEASE_NOTE"
-          ./gradlew patchChangelog --release-note-file="$RELEASE_NOTE"
+          bash ./gradlew patchChangelog --release-note-file="$RELEASE_NOTE"
 
       - name: Publish to Marketplace default channel
         env:
@@ -67,7 +67,7 @@ jobs:
           CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}
           PRIVATE_KEY: ${{ secrets.PRIVATE_KEY }}
           PRIVATE_KEY_PASSWORD: ${{ secrets.PRIVATE_KEY_PASSWORD }}
-        run: ./gradlew publishPlugin --stacktrace
+        run: bash ./gradlew publishPlugin --stacktrace
 
       - name: Upload Release Asset
         env:
