@@ -1,8 +1,8 @@
-# Publish to the JetBrains Marketplace "eap" channel when a v* tag is pushed.
+# Publish to the JetBrains Marketplace default channel when a v* tag is pushed.
 # The first Marketplace upload must be done manually; this workflow publishes
 # subsequent versions after the plugin entry exists.
 
-name: Release EAP
+name: Release
 on:
   push:
     tags: [ 'v*' ]
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   publish:
-    name: Build, verify and publish to eap
+    name: Build, verify and publish
     runs-on: ubuntu-latest
     steps:
       - name: Maximize Build Space
@@ -61,7 +61,7 @@ jobs:
           echo "$CHANGELOG" > "$RELEASE_NOTE"
           ./gradlew patchChangelog --release-note-file="$RELEASE_NOTE"
 
-      - name: Publish to Marketplace eap channel
+      - name: Publish to Marketplace default channel
         env:
           ORG_GRADLE_PROJECT_intellijPlatformPublishingToken: ${{ secrets.PUBLISH_TOKEN }}
           CERTIFICATE_CHAIN: ${{ secrets.CERTIFICATE_CHAIN }}

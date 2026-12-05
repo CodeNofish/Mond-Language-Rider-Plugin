@@ -49,7 +49,7 @@ Run configurations for Rider, PyCharm, GoLand, tests and verification are provid
 
 - **Build** (`build.yml`): builds the ZIP, runs tests, runs Plugin Verifier and checks against a matrix of 10 IDE families (IDEA, PyCharm, GoLand, Rider, WebStorm, CLion, PhpStorm, RubyMine, RustRover, DataGrip).
 - **Code Inspection** (`code-inspection.yml`): Qodana analysis with the Plugin DevKit inspection profile.
-- **Release EAP** (`release.yml`): on a `v*` tag, patches the changelog, verifies the plugin and publishes to the Marketplace `eap` channel.
+- **Release** (`release.yml`): on a `v*` tag, patches the changelog, verifies the plugin and publishes to the Marketplace default channel.
 - **Dependabot**: weekly Gradle and GitHub Actions dependency updates.
 
 Publishing requires the `PUBLISH_TOKEN` repository secret (plus signing secrets if configured).

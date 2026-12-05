@@ -125,7 +125,7 @@ intellijPlatform {
     }
     publishing {
         token = providers.gradleProperty("intellijPlatformPublishingToken")
-        channels = listOf("eap")
+        channels = listOf("default")
     }
     pluginVerification {
         ides {
