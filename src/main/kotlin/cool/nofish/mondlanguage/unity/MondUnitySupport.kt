@@ -5,6 +5,7 @@ import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
 import com.intellij.openapi.application.WriteAction
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.FileEditorOpenRequest
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.ui.Messages
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -50,7 +51,10 @@ object MondUnitySupport {
             psiDirectory.add(file) as com.intellij.psi.PsiFile
         }
         val virtual = created.virtualFile ?: return null
-        FileEditorManager.getInstance(project).openFile(virtual, true)
+        FileEditorManager.getInstance(project).requestOpenFile(
+            virtual,
+            FileEditorOpenRequest.defaults().withRequestFocus(true)
+        )
         return virtual
     }
 }

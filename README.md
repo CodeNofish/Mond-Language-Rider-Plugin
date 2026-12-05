@@ -134,10 +134,13 @@ gradle/libs.versions.toml 依赖版本目录
   - `verifyPlugin` 运行 Plugin Verifier 并上传报告；
   - `verify-ides` 在 10 个 IDE 家族矩阵中执行 `buildPlugin compileTestKotlin`，确保跨产品编译通过。
 - **Code Inspection**（`code-inspection.yml`）：Qodana 使用 Plugin DevKit 配置进行代码检查。
-- **Publish**（`publish.yml`）：GitHub Release 发布或手动指定版本时，执行 `check buildPlugin publishPlugin`，发布到 JetBrains Marketplace **default** 渠道，并在 Release 事件中上传 ZIP 附件。
+- **Release and publish**（`publish.yml`）：
+  - 推送 `v*` 标签时，自动执行构建测试、创建 GitHub Release 草稿并上传插件 ZIP；
+  - Marketplace 发布成功后，自动将 GitHub Release 转为正式版；
+  - 也支持在 Actions 中手动输入版本发布，或对已发布的 GitHub Release 重新上传附件并发布插件。
 - **Dependabot**：每周更新 Gradle 与 GitHub Actions 依赖。
 
-发布需要仓库 Secret `JETBRAINS_MARKETPLACE_TOKEN`（兼容旧的 `PUBLISH_TOKEN`）。Marketplace 的首次上传仍需手动完成，之后由 Publish 工作流发布后续版本。
+发布需要仓库 Secret `JETBRAINS_MARKETPLACE_TOKEN`（兼容旧的 `PUBLISH_TOKEN`）。Marketplace 的首次上传仍需手动完成；之后推送版本标签即可完成 GitHub Release 与 Marketplace 的自动发布。
 
 ## 已知边界
 
@@ -146,4 +149,3 @@ gradle/libs.versions.toml 依赖版本目录
 - 自动 import 只在通用/装饰器位置触发，扫描超限时回退到设置目录内的模块。
 - 远程调试使用纯文本行协议（`pause`、`resume`、`stepInto`、`stepOver`），具体命令需与 MondRemoteDebugger 实际协议保持一致。
 
-更多细节见 [docs/TODO.md](docs/TODO.md) 与 [CHANGELOG.md](CHANGELOG.md)。

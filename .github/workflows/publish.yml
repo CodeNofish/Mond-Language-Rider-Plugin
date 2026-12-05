@@ -1,12 +1,15 @@
-name: Publish to JetBrains Marketplace
+name: Release and publish
 
 on:
+  push:
+    tags:
+      - 'v*'
   release:
     types: [ published ]
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to publish, e.g. 1.0.1'
+        description: 'Version to publish, e.g. 1.0.2'
         required: true
         type: string
 
@@ -19,7 +22,7 @@ permissions:
 
 jobs:
   publish:
-    name: Publish plugin
+    name: Create release and publish plugin
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -38,12 +41,23 @@ jobs:
         with:
           cache-read-only: true
 
-      - name: Resolve version
+      - name: Resolve version and tag
         id: version
         shell: bash
         run: |
-          VERSION="${{ github.event.release.tag_name || inputs.version }}"
-          echo "value=${VERSION#v}" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            INPUT="${{ inputs.version }}"
+            case "$INPUT" in
+              v*) TAG="$INPUT" ;;
+              *)  TAG="v$INPUT" ;;
+            esac
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "value=${TAG#v}" >> "$GITHUB_OUTPUT"
 
       - name: Validate publish token
         env:
@@ -55,13 +69,56 @@ jobs:
             exit 1
           fi
 
-      - name: Build, test and publish
+      - name: Build and test
+        run: bash ./gradlew -Pversion="${{ steps.version.outputs.value }}" check buildPlugin --stacktrace
+
+      - name: Prepare release notes
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.value }}"
+          NOTES="$RUNNER_TEMP/release-notes.md"
+          if [ -f CHANGELOG.md ]; then
+            awk -v version="$VERSION" '
+              index($0, "## [" version "]") == 1 { capture = 1; next }
+              capture && index($0, "## [") == 1 { exit }
+              capture { print }
+            ' CHANGELOG.md > "$NOTES"
+          fi
+          if [ ! -s "$NOTES" ]; then
+            printf 'Release %s\n' "$VERSION" > "$NOTES"
+          fi
+          echo "Release notes:"
+          cat "$NOTES"
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "GitHub Release $TAG already exists; updating assets."
+            gh release upload "$TAG" build/distributions/*.zip --clobber
+            if [ "$(gh release view "$TAG" --json isDraft --jq '.isDraft')" = "true" ]; then
+              echo "created_draft=true" >> "$GITHUB_ENV"
+            fi
+          else
+            gh release create "$TAG" build/distributions/*.zip \
+              --draft \
+              --title "$TAG" \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
+              --target "$GITHUB_SHA"
+            echo "created_draft=true" >> "$GITHUB_ENV"
+          fi
+
+      - name: Publish to JetBrains Marketplace
         env:
           JETBRAINS_MARKETPLACE_TOKEN: ${{ secrets.JETBRAINS_MARKETPLACE_TOKEN || secrets.PUBLISH_TOKEN }}
-        run: bash ./gradlew -Pversion="${{ steps.version.outputs.value }}" check buildPlugin publishPlugin --stacktrace
+        run: bash ./gradlew -Pversion="${{ steps.version.outputs.value }}" publishPlugin --stacktrace
 
-      - name: Upload release asset
-        if: ${{ github.event_name == 'release' }}
+      - name: Publish GitHub Release
+        if: ${{ env.created_draft == 'true' }}
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ github.event.release.tag_name }}" build/distributions/*.zip --clobber
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: gh release edit "${{ steps.version.outputs.tag }}" --draft=false --latest
