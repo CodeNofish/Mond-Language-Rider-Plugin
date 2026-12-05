@@ -91,5 +91,31 @@
         <projectService serviceImplementation="cool.nofish.mondlanguage.MondProjectSettings"/>
         <projectConfigurable instance="cool.nofish.mondlanguage.MondProjectSettingsConfigurable"
                              id="mond.project.settings" displayName="Mond"/>
+
+        <projectService serviceImplementation="cool.nofish.mondlanguage.runtime.MondRuntimeSettings"/>
+        <projectService serviceImplementation="cool.nofish.mondlanguage.runtime.MondReplManager"/>
+        <projectService serviceImplementation="cool.nofish.mondlanguage.runtime.MondRemoteDebugger"/>
+
+        <configurationType implementation="cool.nofish.mondlanguage.runtime.MondRunConfigurationType"/>
+        <toolWindow id="Mond REPL" anchor="bottom" canCloseContents="true"
+                    factoryClass="cool.nofish.mondlanguage.runtime.MondReplToolWindowFactory"/>
+        <toolWindow id="Mond Debugger" anchor="bottom" canCloseContents="true"
+                    factoryClass="cool.nofish.mondlanguage.runtime.MondDebuggerToolWindowFactory"/>
+        <psi.referenceContributor implementation="cool.nofish.mondlanguage.runtime.MondInteropReferenceContributor"/>
+        <codeInsight.lineMarkerProvider language="Mond"
+                                        implementationClass="cool.nofish.mondlanguage.runtime.MondDebuggerLineMarkerProvider"/>
     </extensions>
+
+    <actions>
+        <group id="MondLanguageActions" text="Mond" popup="true">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <action id="Mond.RunScript" class="cool.nofish.mondlanguage.runtime.MondRunScriptAction"
+                    text="Run Mond Script" description="Run the current Mond script"/>
+            <action id="Mond.OpenRepl" class="cool.nofish.mondlanguage.runtime.MondOpenReplHereAction"
+                    text="Open REPL Here" description="Open the Mond REPL in this directory"/>
+            <action id="Mond.NewUnityScript" class="cool.nofish.mondlanguage.unity.MondNewUnityScriptAction"
+                    text="New Mond Unity Script" description="Create a Mond script under the Unity Assets folder"/>
+        </group>
+    </actions>
 </idea-plugin>

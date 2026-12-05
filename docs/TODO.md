@@ -157,23 +157,26 @@ public class MondAnnotator implements Annotator {
 
 已知边界：
 
-- 成员补全只沿限定符声明链在文件内推导（深度上限 3、防环缓存），不做跨文件指针分析；无法推导时降级为值类型通用成员。
+- 成员补全只沿限定符声明链在文件内推导（默认深度上限 40 层、防环缓存），不做跨文件指针分析；无法推导时降级为值类型通用成员。深度可在 `Settings | Editor | Mond` 的 `Member inference depth` 调整。
 - 运行时才确定的对象形状（动态 `setPrototype`、跨模块工厂返回值）不保证补全。
-- 自动 import 只在通用/装饰器位置触发，全项目扫描上限 2000 个文件、200 个候选，超限回退到设置目录内的模块；可在 `Settings | Editor | Mond` 用 `Enable automatic import completion` 关闭。
+- 自动 import 只在通用/装饰器位置触发，全项目扫描默认上限 5000 个文件、200 个候选，超限回退到设置目录内的模块。扫描文件数、候选数和启用开关均可在 `Settings | Editor | Mond` 调整。
+- 诊断消息、inlay hints、文档、补全类型提示与设置界面支持国际化：`Display language` 可选英文、中文或跟随系统；默认英文，`AUTO` 在系统语言为中文时切换为中文。
 
 对应补全数据表的条目全部取自 `MondLanguageDocs`，未新增臆造名称。
 
-### P3：Rider / Unity / .NET 专属集成
+### P3：Rider / Unity / .NET 专属集成（已实现）
 
-这是最能体现“IDE 扩展”的方向，但需要重新引入 Rider/.NET 相关依赖：
+以下能力已落地，全部使用 IntelliJ Platform 通用 API，因此同一插件在 Rider、IDEA 等 IDE 中均可使用：
 
-- 为 `.mnd` `.mond` 添加 Run Configuration，调用 Mond 解释器 / dotnet / Unity 执行脚本
-- 集成 Mond REPL 控制台
-- 对接 `MondRemoteDebugger`，文档中提到端口 `1597`
-- 支持 `debugger;` 语句断点、变量查看、调用栈
-- C# ↔ Mond 互操作导航：从 `state["add"]` / `MondFunction` 绑定到 `.mnd` 函数
-- Unity 项目模板、脚本存放目录识别、`Assets` 下的模块解析
-- `.mnd` 文件右键“Run Mond Script”/“Open REPL Here”
+- `runtime.MondRunConfigurationType`：为 `.mnd` `.mond` 添加 Run Configuration，`%SCRIPT%` 占位符可替换为 Mond 解释器、dotnet 或 Unity 命令行。
+- `runtime.MondReplManager`、`MondReplToolWindowFactory`：内置 REPL 控制台，可启动解释器进程并交互式发送命令。
+- `runtime.MondRemoteDebugger`：对接 `MondRemoteDebugger`，默认端口 `1597`，支持连接/断开、暂停/继续、步入/步过，并按 `vars:` / `stack:` 前缀展示变量与调用栈。
+- `runtime.MondDebuggerLineMarkerProvider`：为 `debugger;` 语句显示断点标记。
+- `runtime.MondInteropReferenceContributor`：从 `state["add"]` / `MondFunction("add")` 绑定到 `.mnd` 中的函数声明。
+- `unity.MondUnitySupport`：识别 Unity 项目的 `ProjectSettings/ProjectVersion.txt` 与 `Assets` 目录，自动纳入模块解析；`MondNewUnityScriptAction` 可在 `Assets` 下创建 Mond 脚本模板。
+- `.mnd` 文件右键菜单提供“Run Mond Script”和“Open REPL Here”。
+
+远程调试使用纯文本行协议（`pause`、`resume`、`stepInto`、`stepOver`），具体命令需与 MondRemoteDebugger 的实际协议保持一致。
 
 ## 建议实施路线
 
