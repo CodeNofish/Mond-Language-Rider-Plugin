@@ -1,10 +1,10 @@
-# Build, test and verify the Kotlin-based Mond plugin on every supported IDE family.
-
 name: Build
+
 on:
   push:
     branches: [ main, master ]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -14,17 +14,10 @@ permissions:
   contents: read
 
 jobs:
-
   build:
-    name: Build
+    name: Build and test
     runs-on: ubuntu-latest
     steps:
-      - name: Maximize Build Space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        with:
-          tool-cache: false
-          large-packages: false
-
       - name: Fetch Sources
         uses: actions/checkout@v7
 
@@ -37,189 +30,20 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Build plugin
-        run: bash ./gradlew buildPlugin
+      - name: Check and build plugin
+        run: bash ./gradlew check buildPlugin
 
-      - name: Upload artifact
+      - name: Upload plugin archive
         uses: actions/upload-artifact@v7
         with:
           name: plugin-distribution
-          path: ./build/distributions/*.zip
+          path: build/distributions/*.zip
+          if-no-files-found: error
 
-  test:
-    name: Test
-    needs: [ build ]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Maximize Build Space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        with:
-          tool-cache: false
-          large-packages: false
-
-      - name: Fetch Sources
-        uses: actions/checkout@v7
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: zulu
-          java-version: 25
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: true
-
-      - name: Run Tests
-        run: bash ./gradlew check
-
-      - name: Collect Tests Result
+      - name: Collect test reports
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
-          name: tests-result
-          path: ${{ github.workspace }}/build/reports/tests
-
-  verify:
-    name: Verify plugin
-    needs: [ build ]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Maximize Build Space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        with:
-          tool-cache: false
-          large-packages: false
-
-      - name: Fetch Sources
-        uses: actions/checkout@v7
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: zulu
-          java-version: 25
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: true
-
-      - name: Run Plugin Verification tasks
-        run: bash ./gradlew verifyPlugin
-
-      - name: Collect Plugin Verifier Result
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: pluginVerifier-result
-          path: ${{ github.workspace }}/build/reports/pluginVerifier
-
-  verify-ides:
-    name: Verify IDE (${{ matrix.name }})
-    needs: [ build ]
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: IDEA
-            type: IC
-            version: 2026.3
-          - name: PyCharm
-            type: PY
-            version: 2026.3.0.2
-          - name: GoLand
-            type: GO
-            version: 2026.3.0.1
-          - name: Rider
-            type: RD
-            version: 2026.3.0.2
-          - name: WebStorm
-            type: WS
-            version: 2026.2.5.1
-          - name: CLion
-            type: CL
-            version: 2026.2.5.1
-          - name: PhpStorm
-            type: PS
-            version: 2026.2.5.1
-          - name: RubyMine
-            type: RM
-            version: 2026.2.5.1
-          - name: RustRover
-            type: RR
-            version: 2026.3.1.1
-          - name: DataGrip
-            type: DB
-            version: 2026.3.0.1
-    steps:
-      - name: Maximize Build Space
-        uses: jlumbroso/free-disk-space@v1.3.1
-        with:
-          tool-cache: false
-          large-packages: false
-
-      - name: Fetch Sources
-        uses: actions/checkout@v7
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: zulu
-          java-version: 25
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: true
-
-      - name: Compile against ${{ matrix.name }}
-        run: bash ./gradlew buildPlugin compileTestKotlin -PplatformType=${{ matrix.type }} -PplatformVersion=${{ matrix.version }}
-
-      - name: Collect Tests Result
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: tests-result-${{ matrix.name }}
-          path: ${{ github.workspace }}/build/reports/tests
-
-  releaseDraft:
-    name: Release draft
-    if: github.event_name != 'pull_request'
-    needs: [ build, test, verify, verify-ides ]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Fetch Sources
-        uses: actions/checkout@v7
-
-      - name: Setup Java
-        uses: actions/setup-java@v5
-        with:
-          distribution: zulu
-          java-version: 25
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: true
-
-      - name: Remove Old Release Drafts
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          gh api repos/{owner}/{repo}/releases \
-            --jq '.[] | select(.draft == true) | .id' \
-            | xargs -r -I '{}' gh api -X DELETE repos/{owner}/{repo}/releases/{}
-
-      - name: Create Release Draft
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION=$(bash ./gradlew properties --property version --quiet --console=plain | tail -n 1 | cut -f2- -d ' ')
-          RELEASE_NOTE="./build/tmp/release_note.txt"
-          bash ./gradlew getChangelog --unreleased --no-header --quiet --console=plain --output-file=$RELEASE_NOTE
-          gh release create $VERSION --draft --title $VERSION --notes-file $RELEASE_NOTE
+          name: test-reports
+          path: build/reports/tests
+          if-no-files-found: warn

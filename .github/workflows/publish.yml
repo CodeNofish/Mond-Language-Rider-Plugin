@@ -1,0 +1,67 @@
+name: Publish to JetBrains Marketplace
+
+on:
+  release:
+    types: [ published ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to publish, e.g. 1.0.1'
+        required: true
+        type: string
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: Publish plugin
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Fetch Sources
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          VERSION="${{ github.event.release.tag_name || inputs.version }}"
+          echo "value=${VERSION#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Validate publish token
+        env:
+          JETBRAINS_MARKETPLACE_TOKEN: ${{ secrets.JETBRAINS_MARKETPLACE_TOKEN || secrets.PUBLISH_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "$JETBRAINS_MARKETPLACE_TOKEN" ]; then
+            echo "::error::Repository secret JETBRAINS_MARKETPLACE_TOKEN (or PUBLISH_TOKEN) is missing."
+            exit 1
+          fi
+
+      - name: Build, test and publish
+        env:
+          JETBRAINS_MARKETPLACE_TOKEN: ${{ secrets.JETBRAINS_MARKETPLACE_TOKEN || secrets.PUBLISH_TOKEN }}
+        run: bash ./gradlew -Pversion="${{ steps.version.outputs.value }}" check buildPlugin publishPlugin --stacktrace
+
+      - name: Upload release asset
+        if: ${{ github.event_name == 'release' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name }}" build/distributions/*.zip --clobber

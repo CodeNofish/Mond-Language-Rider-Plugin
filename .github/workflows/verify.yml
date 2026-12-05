@@ -1,0 +1,119 @@
+name: Compatibility verification
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify-plugin:
+    name: Verify plugin
+    runs-on: ubuntu-latest
+    steps:
+      - name: Maximize build space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          large-packages: false
+
+      - name: Fetch Sources
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Verify plugin compatibility
+        run: bash ./gradlew verifyPlugin --stacktrace
+
+      - name: Upload verification report
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: plugin-verifier-report
+          path: build/reports/pluginVerifier
+          if-no-files-found: warn
+
+  verify-ides:
+    name: Verify IDE (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: IDEA
+            type: IC
+            version: 2026.3
+          - name: PyCharm
+            type: PY
+            version: 2026.3.0.2
+          - name: GoLand
+            type: GO
+            version: 2026.3.0.1
+          - name: Rider
+            type: RD
+            version: 2026.3.0.2
+          - name: WebStorm
+            type: WS
+            version: 2026.2.5.1
+          - name: CLion
+            type: CL
+            version: 2026.2.5.1
+          - name: PhpStorm
+            type: PS
+            version: 2026.2.5.1
+          - name: RubyMine
+            type: RM
+            version: 2026.2.5.1
+          - name: RustRover
+            type: RR
+            version: 2026.3.1.1
+          - name: DataGrip
+            type: DB
+            version: 2026.3.0.1
+    steps:
+      - name: Maximize build space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          large-packages: false
+
+      - name: Fetch Sources
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: Compile against ${{ matrix.name }}
+        run: bash ./gradlew buildPlugin compileTestKotlin -PplatformType=${{ matrix.type }} -PplatformVersion=${{ matrix.version }} --stacktrace
+
+      - name: Collect test reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-${{ matrix.name }}
+          path: build/reports/tests
+          if-no-files-found: warn

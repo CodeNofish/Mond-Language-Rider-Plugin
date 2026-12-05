@@ -124,7 +124,8 @@ intellijPlatform {
         """.trimIndent()
     }
     publishing {
-        token = providers.gradleProperty("intellijPlatformPublishingToken")
+        token = providers.environmentVariable("JETBRAINS_MARKETPLACE_TOKEN")
+            .orElse(providers.gradleProperty("intellijPlatformPublishingToken"))
         channels = listOf("default")
     }
     pluginVerification {

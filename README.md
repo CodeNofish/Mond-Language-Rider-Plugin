@@ -7,6 +7,7 @@ JetBrains IDE 平台的 Mond 语言插件，完全使用 Kotlin 实现。支持 
 最低兼容 IDE 构建：`263`（IntelliJ Platform 2026.3）
 
 [![Build](https://github.com/CodeNofish/Mond-Language-Rider-Plugin/actions/workflows/build.yml/badge.svg)](https://github.com/CodeNofish/Mond-Language-Rider-Plugin/actions/workflows/build.yml)
+[![Compatibility verification](https://github.com/CodeNofish/Mond-Language-Rider-Plugin/actions/workflows/verify.yml/badge.svg)](https://github.com/CodeNofish/Mond-Language-Rider-Plugin/actions/workflows/verify.yml)
 [![Code Inspection](https://github.com/CodeNofish/Mond-Language-Rider-Plugin/actions/workflows/code-inspection.yml/badge.svg)](https://github.com/CodeNofish/Mond-Language-Rider-Plugin/actions/workflows/code-inspection.yml)
 
 ## 功能
@@ -126,12 +127,17 @@ gradle/libs.versions.toml 依赖版本目录
 
 ## CI/CD
 
-- **Build**：构建 ZIP、运行测试、Plugin Verifier，并在 10 个 IDE 家族矩阵中编译验证。
-- **Code Inspection**：Qodana 使用 Plugin DevKit 配置进行代码检查。
-- **Dependabot**：每周更新 Gradle 与 GitHub Actions 依赖。
-- **Release**：推送 `v*` 标签时，补丁 changelog、执行验证，并发布到 JetBrains Marketplace **default** 渠道；同时上传 GitHub Release 附件。
+工作流参考 [Scriban-Support](https://github.com/CodeNofish/Scriban-Support) 的拆分方式：构建测试、兼容性验证和发布各自独立，均支持手动触发。
 
-发布需要仓库 Secret `PUBLISH_TOKEN`；签名相关 Secret 按需配置。Marketplace 的首次上传仍需手动完成，之后由 Release 工作流发布后续版本。
+- **Build**（`build.yml`）：在 push / PR 时执行 `check buildPlugin`，上传插件 ZIP 和失败时的测试报告。
+- **Compatibility verification**（`verify.yml`）：
+  - `verifyPlugin` 运行 Plugin Verifier 并上传报告；
+  - `verify-ides` 在 10 个 IDE 家族矩阵中执行 `buildPlugin compileTestKotlin`，确保跨产品编译通过。
+- **Code Inspection**（`code-inspection.yml`）：Qodana 使用 Plugin DevKit 配置进行代码检查。
+- **Publish**（`publish.yml`）：GitHub Release 发布或手动指定版本时，执行 `check buildPlugin publishPlugin`，发布到 JetBrains Marketplace **default** 渠道，并在 Release 事件中上传 ZIP 附件。
+- **Dependabot**：每周更新 Gradle 与 GitHub Actions 依赖。
+
+发布需要仓库 Secret `JETBRAINS_MARKETPLACE_TOKEN`（兼容旧的 `PUBLISH_TOKEN`）。Marketplace 的首次上传仍需手动完成，之后由 Publish 工作流发布后续版本。
 
 ## 已知边界
 
